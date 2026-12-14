@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spine and Scoliosis</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Cinzel:wght@500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== TOKENS ===== */
+:root{--ink:#0b1020;--soft:#7a4a63;--navy:#0b1020;--pink:#e91e8c;--peach:#ffe4d6;--teal:#1fa89a;--a:#e91e8c;--head:'Cormorant Garamond',serif;--body:'Inter',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);font:300 1rem/1.5 var(--body);cursor:none;touch-action:none;user-select:none}
+/* ===== BACKGROUND ===== */
+.aurora{position:fixed;inset:0;overflow:hidden}
+.aurora i{position:absolute;width:50vw;height:50vw;border-radius:50%;filter:blur(100px);opacity:.2;background-color:var(--a);transition:background-color 1s;animation:drift 16s ease-in-out infinite alternate}
+.aurora i:nth-child(1){top:-15%;left:-10%}
+.aurora i:nth-child(2){bottom:-20%;right:-10%;background-color:var(--teal);animation-delay:-7s}
+.aurora i:nth-child(3){top:35%;left:35%;opacity:.15;animation-delay:-11s}
+@keyframes drift{to{transform:translate(10vw,8vh) scale(1.35)}}
+#c{position:fixed;inset:0;width:100%;height:100%}
+/* ===== UI ===== */
+.glass{background:#ffffffcc;backdrop-filter:blur(14px);border:1px solid #0b102022;border-radius:1.2rem;box-shadow:0 10px 40px -12px #0b102033}
+h1{position:fixed;top:1.2rem;left:1.5rem;font:700 clamp(1.4rem,3.5vw,2.4rem)/1.1 var(--head);pointer-events:none}
+h1 small{display:block;font:300 .8rem var(--body);color:var(--soft);letter-spacing:.08em;margin-top:.3rem}
+.ch{display:inline-block}
+#hud{position:fixed;top:6.5rem;left:1.5rem;width:230px;padding:1rem;pointer-events:none}
+#cobb{font:700 2.6rem var(--head);color:var(--ink)}
+#state{font-size:.9rem}
+.bar{height:6px;border-radius:9px;background:#0b10201a;margin:.6rem 0 .9rem;overflow:hidden}
+#fill{height:100%;width:0;background:var(--teal);transition:background .4s}
+#sel{min-height:3em;font-size:.9rem;color:var(--soft)}#sel b{font:700 1.2rem var(--head);color:var(--ink);display:block}
+#tools{position:fixed;top:1.2rem;right:1.2rem;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
+#dock{position:fixed;left:0;right:0;margin:0 auto;bottom:1.2rem;width:min(760px,94vw);padding:1rem;display:grid;gap:.8rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;align-items:center}
+button{font:600 .85rem var(--body);color:var(--ink);background:#0b10200d;border:1px solid #0b102033;border-radius:99px;padding:.55rem 1.1rem;cursor:none;transition:background .2s,border-color .2s,box-shadow .2s}
+button:hover{background:#0b102019}
+button.on{color:#fff;background:var(--a);border-color:var(--a);box-shadow:0 0 22px -2px var(--a)}
+label{font-size:.8rem;color:var(--soft)}
+input[type=range]{width:min(320px,60vw);accent-color:var(--a);cursor:none}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,230px);color:var(--soft);pointer-events:none;font-size:.9rem;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#axl{position:fixed;inset:0;z-index:5;pointer-events:none}#axl span{position:absolute;left:0;top:0;white-space:nowrap;font:600 clamp(.8rem,1.15vw,1.05rem) var(--head);letter-spacing:.04em;color:#2b2d6e;opacity:0;text-shadow:0 0 8px #fff,0 0 14px #fff;transition:color .4s,font-size .3s}#axl span.on{color:var(--a);font-weight:700}
+#dofb{position:fixed;right:5vw;bottom:9vh;z-index:5;pointer-events:none;font:700 clamp(2rem,5vw,4rem) var(--head);color:var(--a);opacity:0;transition:opacity .5s,color .4s}body.dof #dofb{opacity:1}
+#axl,.axl2{position:fixed;inset:0;z-index:5;pointer-events:none}.axl2 span{position:absolute;left:0;top:0;white-space:nowrap;font:600 clamp(.62rem,.85vw,.85rem) var(--head);letter-spacing:.03em;color:#2b2d6e;opacity:0;text-shadow:0 0 8px #fff,0 0 14px #fff}
+.axl2 span.cap{font:700 clamp(1.1rem,2.2vw,1.9rem) 'Cinzel',var(--head);letter-spacing:.14em;color:#e02424;text-shadow:0 0 10px #fff}
+#mstat{position:fixed;left:1rem;bottom:.8rem;z-index:6;font:italic 500 .95rem var(--head);color:var(--soft);pointer-events:none;opacity:0;transition:opacity .6s}
+#cursor{position:fixed;left:0;top:0;z-index:99;width:22px;height:22px;border:2px solid var(--pink);border-radius:50%;pointer-events:none;transition:width .2s,height .2s,background .2s}
+#cursor.big{width:54px;height:54px;background:#e91e8c33}
+#tip{position:fixed;z-index:50;background:var(--ink);color:#fff;padding:.25rem .8rem;border-radius:99px;font-size:.8rem;pointer-events:none;opacity:0}
+#regions button[data-r=cervical]{border-color:#00a896}#regions button[data-r=thoracic]{border-color:#e91e8c}#regions button[data-r=lumbar]{border-color:#ff7a00}#regions button[data-r=sacrum]{border-color:#6a4cff}
+#regions button.on[data-r=cervical]{background:#00a896}#regions button.on[data-r=thoracic]{background:#e91e8c}#regions button.on[data-r=lumbar]{background:#ff7a00}#regions button.on[data-r=sacrum]{background:#6a4cff}
+/* ===== SLIDE NAV + SLIDE 2 ===== */
+.s1{transition:opacity .6s}
+body.sb .s1{opacity:0!important;pointer-events:none!important}
+#nav{position:fixed;top:1.1rem;left:0;right:0;margin:0 auto;width:max-content;z-index:5;display:flex;align-items:center;gap:.6rem;padding:.3rem .7rem;border-radius:99px}
+#nav button{padding:.2rem .8rem;font-size:1.3rem}
+#dots i{display:inline-block;width:9px;height:9px;margin:0 4px;border-radius:9px;background:#0b102033;transition:all .4s}
+#dots i.on{width:28px;background:var(--a)}
+#s2{position:fixed;left:5vw;top:50%;transform:translateY(-50%);width:min(540px,46vw);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+body.s2 #s2{opacity:1;visibility:visible}
+#t2{font:italic 700 clamp(1.7rem,3.7vw,3.3rem)/1.08 var(--head);margin-bottom:1.1rem;white-space:nowrap;width:max-content}
+#t2 span{display:inline-block}#t2 .p{color:var(--pink)}
+body.s2 #t2 span{animation:rise 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + .3s)}
+@keyframes rise{from{opacity:0;transform:translateY(70%) rotateX(-80deg)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-40px)}}
+#pts{list-style:none}
+#pts li{display:flex;gap:1.1rem;align-items:baseline;padding:1rem 1.3rem;margin:.8rem 0;border-radius:1rem;background:#ffffffc4;backdrop-filter:blur(10px);border:1px solid #0b102018;border-left:4px solid transparent;pointer-events:auto;cursor:none;transition:transform .4s,box-shadow .4s,border-color .4s}
+body.s2 #pts li{animation:slideIn .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*.25s + 1s)}
+#pts li.on{border-left-color:var(--a);box-shadow:0 14px 40px -14px var(--a);transform:translateX(12px)}
+#pts em{font:italic 700 2rem var(--head);color:var(--a);min-width:2.2rem}
+#pts p{font:500 1.3rem/1.4 var(--head);color:var(--ink)}
+#cap{font:italic 500 1.05rem var(--head);color:var(--soft);margin-top:1rem}
+@media(max-width:700px){#s2{top:4.8rem;transform:none;width:92vw;left:4vw}#t2{font-size:1.9rem;margin-bottom:.6rem}#pts li{padding:.6rem .9rem;margin:.4rem 0}#pts p{font-size:1rem}#pts em{font-size:1.3rem}#cap{display:none}}
+@media(max-width:700px){#hud{top:5.2rem;width:170px}#cobb{font-size:1.8rem}#hint{display:none}}
+@media(pointer:coarse){html,body,button,input{cursor:auto}#cursor{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+#mi2d{--serif:var(--head);--cap:'Cinzel',var(--head);--sans:'Inter',system-ui,sans-serif;position:fixed;right:1vw;top:54%;transform:translateY(-50%);width:min(62vw,92vh);aspect-ratio:1;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}
+body.mi #mi2d{opacity:1}#mi2d svg{width:100%;height:100%;display:block}#mi2d text{font-family:var(--sans)}
+#mi2d .lab{font:700 44px var(--serif)}#mi2d .sm{font:700 28px var(--serif)}#mi2d .big{font:700 76px var(--cap);fill:#16151c}
+#mi2d .fd{opacity:0;transition:opacity .9s ease;transition-delay:var(--d,0s)}#mi2d .fd.on{opacity:1}
+#mi2d .rise{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.9,.25,1);transition-delay:var(--d,0s)}#mi2d .rise.on{opacity:1;transform:none}
+#mi2d .vv{opacity:0;transform:translateY(-44px) scale(.55);transform-box:fill-box;transform-origin:center;transition:opacity .7s ease,transform .8s cubic-bezier(.2,.9,.25,1);transition-delay:var(--d,0s)}#mi2d .vv.on{opacity:1;transform:none}
+#mi2d .dr{fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--t,1.6s) cubic-bezier(.5,0,.2,1);transition-delay:var(--d,0s)}#mi2d .dr.on{stroke-dashoffset:0}
+#mi2d .pulseK{animation:pk 1.6s ease-in-out infinite;transform-box:fill-box}@keyframes pk{50%{transform:translateX(var(--mv))}}
+@media(max-width:700px){#mi2d{right:0;width:100vw;top:62%}}
+@media(prefers-reduced-motion:reduce){#mi2d *{animation:none!important;transition-duration:.01s!important}}
+
+#cb2d{position:fixed;right:3vw;top:54%;transform:translateY(-50%);height:min(86vh,calc(52vw*1.17));aspect-ratio:1400/1640;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}body.cb #cb2d{opacity:1}
+#cb2d .fd{opacity:0;transition:opacity .8s ease;transition-delay:var(--d,0s)}#cb2d .fd.on{opacity:1}
+#cb2d .dr{fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--t,1.6s) cubic-bezier(.5,0,.2,1);transition-delay:var(--d,0s)}#cb2d .dr.on{stroke-dashoffset:0}
+#cb2d svg{width:100%;height:100%;display:block}#cb2d .cbt{font-family:'Inter',system-ui,sans-serif}
+@media(max-width:700px){#cb2d{right:0;left:0;margin:auto;top:64%;height:58vh}}
+
+#sp2d{position:fixed;right:3vw;top:54%;transform:translateY(-50%);height:min(88vh,calc(58vw*1.09));aspect-ratio:1760/1920;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}body.sp #sp2d{opacity:1}
+#sp2d .fd{opacity:0;transition:opacity .8s ease;transition-delay:var(--d,0s)}#sp2d .fd.on{opacity:1}
+#sp2d .vv{opacity:0;transform:translateY(-40px) scale(.6);transform-box:fill-box;transform-origin:center;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.9,.25,1);transition-delay:var(--d,0s)}#sp2d .vv.on{opacity:1;transform:none}
+#sp2d .dr{fill:none;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--t,1.6s) cubic-bezier(.5,0,.2,1);transition-delay:var(--d,0s)}#sp2d .dr.on{stroke-dashoffset:0}
+#sp2d svg{width:100%;height:100%;display:block}#sp2d .cpt{font-family:var(--head)}
+@media(max-width:700px){#sp2d{right:0;left:0;margin:auto;top:64%;height:58vh}}
+#spl{position:fixed;inset:0;z-index:5;pointer-events:none}#spl span{position:absolute;left:0;top:0;white-space:nowrap;text-align:right;font:800 clamp(.95rem,1.6vw,1.5rem)/1.1 var(--head);color:#111;opacity:0;transition:opacity .6s;text-shadow:0 0 8px #fff,0 0 14px #fff}#spl span::after{content:' \27F6';font-weight:400;margin-left:6px}#spl span.red{color:#e23232}#spl:not(.show) span{opacity:0!important}
+#stl{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s}#stl.show{opacity:1}#stl .lw{position:absolute;left:0;top:0;font:800 clamp(1.8rem,3.6vw,3.4rem) 'Inter',system-ui,sans-serif;color:#111;text-shadow:0 0 10px #fff}#stl .cp{position:absolute;left:46vw;top:14vh;font:italic 700 clamp(1.3rem,2.6vw,2.4rem) var(--head);color:var(--a);white-space:nowrap}#stl .cp small{display:block;font:600 .42em 'Inter',sans-serif;color:#555;letter-spacing:.06em;margin-top:.3rem}
+#ptl{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s}#ptl.show{opacity:1}
+#ptl .pl{position:absolute;left:46vw;top:22vh;font:700 clamp(3.5rem,7vw,6.5rem)/1 'Cinzel',var(--head);color:#111}
+#ptl .pa{position:absolute;left:0;top:0;font:800 clamp(1.6rem,3.2vw,3rem) 'Inter',system-ui,sans-serif;color:#111;white-space:nowrap;text-shadow:0 0 10px #fff}#ptl .pa small{display:block;font:600 .38em 'Inter',sans-serif;color:#e23232;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<canvas id="c"></canvas>
+<div id="mstat"></div><div id="tip"></div><div id="cursor"></div>
+
+<h1 id="title" class="s1">Spine and Scoliosis</h1>
+
+<div id="hud" class="glass s1">
+  <div id="cobb">0°</div><div id="state">Healthy alignment</div>
+  <div class="bar"><div id="fill"></div></div>
+  <div id="sel">Click any vertebra</div>
+</div>
+
+<div id="tools">
+  <button id="bExplode" class="s1">Explode</button><button id="bXray" class="s1">X-ray</button><button id="bSpin" class="on">Auto-spin</button>
+</div>
+
+<div id="hint" class="s1">Drag to rotate · click a vertebra</div>
+
+<div id="dock" class="glass s1">
+  <div class="row" id="modes">
+    <button data-m="normal" class="on">Normal</button><button data-m="c">C-curve</button><button data-m="s">S-curve</button>
+    <button data-m="kyph">Kyphosis</button><button data-m="lord">Lordosis</button>
+  </div>
+  <div class="row"><label for="sev">Severity</label><input id="sev" type="range" min="0.3" max="1.6" step="0.01" value="1"></div>
+  <div class="row" id="regions">
+    <button data-r="cervical">Neck</button><button data-r="thoracic">Chest</button><button data-r="lumbar">Lower back</button><button data-r="sacrum">Base</button>
+  </div>
+</div>
+
+<div id="axl"><span>Axial Rotation</span><span>Vertical Axis</span><span>Medial-Lateral Axis</span><span>Anterior-Posterior Axis</span><span>Lateral Flexion</span><span>Flexion &amp; Extension</span><span>Lateral Bend</span><span>Flexion/Extension</span><span>Axial Rotation</span><span>Lateral Translation</span><span>Anterior Posterior Translation</span><span>Vertical Translation</span></div>
+<div id="dofb"></div>
+<nav id="nav" class="glass"><button id="prev" aria-label="Previous slide">&#8249;</button><span id="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button id="next" aria-label="Next slide">&#8250;</button></nav>
+
+<section id="s2">
+  <h2 id="t2">Healthy Spine</h2>
+  <ul id="pts">
+    <li data-m="curves"><em>I</em><p>Maintains gentle S-shaped curves for proper balance and shock absorption.</p></li>
+    <li data-m="cord"><em>II</em><p>Protects the spinal cord, supports body weight, and allows flexible movement.</p></li>
+    <li data-m="posture"><em>III</em><p>Ensures good posture, even weight distribution, and pain-free function.</p></li>
+  </ul>
+  <p id="cap">Hover a point to see it on the body</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script>
+/* ===== SCENE ===== */
+const cv=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);cam.position.set(0,0,15);
+sc.add(new THREE.AmbientLight(0xffe4d6,.75));
+const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(4,6,8);sc.add(key);
+const rim=new THREE.PointLight(0xe91e8c,2.5,35);rim.position.set(-5,2,-4);sc.add(rim);
+const tl=new THREE.PointLight(0x1fa89a,1.8,35);tl.position.set(5,-3,3);sc.add(tl);
+
+/* particles */
+const pg=new THREE.BufferGeometry(),pp=new Float32Array(300*3).map(()=>(Math.random()-.5)*30);
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xe91e8c,size:.07,transparent:true,opacity:.45}));sc.add(pts);
+
+/* ===== SPINE ===== */
+const N=25,reg=i=>i<7?'cervical':i<19?'thoracic':i<24?'lumbar':'sacrum';
+const COL={cervical:0x00a896,thoracic:0xe91e8c,lumbar:0xff7a00,sacrum:0x6a4cff};
+const NAME={cervical:'Cervical · neck',thoracic:'Thoracic · chest',lumbar:'Lumbar · lower back',sacrum:'Sacrum · base'};
+const FACT={cervical:'Seven small vertebrae that turn and tilt your head.',thoracic:'Twelve vertebrae that anchor the ribs.',lumbar:'Five large vertebrae that carry your weight.',sacrum:'Fused bones that lock into the pelvis.'};
+const label=i=>i<7?'C'+(i+1):i<19?'T'+(i-6):i<24?'L'+(i-18):'Sacrum';
+const root=new THREE.Group();sc.add(root);root.scale.setScalar(.01);
+const discMat=new THREE.MeshStandardMaterial({color:0x1fa89a,roughness:.3,emissive:0x0a4a44});
+const gB=new THREE.CylinderGeometry(.5,.55,.32,20),gS=new THREE.BoxGeometry(.12,.1,.5),gT=new THREE.BoxGeometry(1.7,.07,.14),gD=new THREE.CylinderGeometry(.42,.42,.1,16);
+const gH1=new THREE.CylinderGeometry(.8,.85,.55,24),gH2=new THREE.BoxGeometry(2.1,.32,.55);
+const V=[],D=[];
+for(let i=0;i<N;i++){
+  const g=new THREE.Group(),s=i<7?.55:i<19?.75+(i-7)*.02:i<24?1.05:1.5;
+  const mat=new THREE.MeshStandardMaterial({color:0xf3c2a6,roughness:.5,emissive:0,transparent:true});
+  const b=new THREE.Mesh(gB,mat),sp=new THREE.Mesh(gS,mat),tp=new THREE.Mesh(gT,mat);
+  sp.position.set(0,-.02,-.6);sp.rotation.x=.3;tp.position.z=-.3;
+  const hMat=new THREE.MeshBasicMaterial({color:0xe91e8c,transparent:true,opacity:0,depthWrite:false});
+  const h1=new THREE.Mesh(gH1,hMat),h2=new THREE.Mesh(gH2,hMat);h2.position.z=-.3;
+  g.add(b,sp,tp,h1,h2);g.renderOrder=1;g.scale.setScalar(s);g.userData={i,mat,hMat,r:reg(i),s};
+  [b,sp,tp].forEach(m=>m.userData.v=g);root.add(g);V.push(g);
+  if(i<N-1){const d=new THREE.Mesh(gD,discMat);d.userData.s=s;root.add(d);D.push(d);}
+}
+const bump=(t,c,w)=>Math.exp(-Math.pow((t-c)/w,2));
+const MODES={normal:[0,0,0,0],c:[0,1,0,0],s:[1,0,0,0],kyph:[0,0,1,0],lord:[0,0,0,1]};
+let target=[0,0,0,0,0,0,0,0,0],cur=[0,0,0,0,0,0,0,0,0],sev=1,ex=0,exT=0,xray=false,xr=0,sel=-1,hov=null,regionOn=null;
+const P=[];
+let lean=0;const ZO=new Array(25).fill(0);
+function layout(){
+  const [s,c,k,l,th,lu,tl,hd,fl]=cur.map(v=>v*sev),sp=1+ex*.9;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1);
+    P[i]=new THREE.Vector3(
+      s*Math.sin(t*Math.PI*2)*1.5+c*Math.sin(t*Math.PI)*1.9+th*(1.3*bump(t,.4,.2)-.45*bump(t,.82,.12))+lu*(-1.35*bump(t,.84,.11)+.4*bump(t,.5,.16))+tl*(1.5*bump(t,.74,.15)-.5*bump(t,.42,.14)-.3*bump(t,.96,.06)),
+      (4.7-t*9.4)*sp,
+      -Math.sin(t*Math.PI*2.4+.4)*.45*(1-fl)-k*(1-fl)*1.4*bump(t,.38,.16)+l*(1-fl)*1.5*bump(t,.78,.12)+hd*.95*bump(t,.0,.13));
+  }
+  for(let i=0;i<N;i++)P[i].z+=ZO[i]||0;
+  if(Math.abs(lean)>1e-4){const ps=P[N-1],cb=Math.cos(lean),sb=Math.sin(lean);for(let i=0;i<N-1;i++){const dy=P[i].y-ps.y,dz=P[i].z-ps.z;P[i].y=ps.y+dy*cb-dz*sb;P[i].z=ps.z+dy*sb+dz*cb;}}
+  V.forEach((g,i)=>{
+    g.position.copy(P[i]);if(i<N-1)g.rotation.x=lean;
+    const a=P[Math.min(i+1,N-1)],b=P[Math.max(i-1,0)];
+    g.rotation.z=Math.atan2(a.x-b.x,b.y-a.y)*.9;
+    g.rotation.y=(s+c+th+lu+tl)*Math.sin(i/N*Math.PI)*.35;
+    if(D[i]){D[i].position.copy(P[i]).lerp(P[i+1],.5);D[i].rotation.z=g.rotation.z;D[i].scale.setScalar(D[i].userData.s*(1-ex*.5));}
+  });
+}
+
+/* ===== WOMAN BODY (procedural, back view) + slide-2 effects ===== */
+let slide=0,mode='curves',viewT=Math.PI,skinT=0,skinOp=0;
+const bodyG=new THREE.Group();sc.add(bodyG);
+const skinMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  uniforms:{uOp:{value:0},uColor:{value:new THREE.Color(0xeeeef6)},uRim:{value:new THREE.Color(0xffd2b0)}},
+  vertexShader:`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform vec3 uColor,uRim;uniform float uOp;varying vec3 vN,vV;void main(){vec3 n=normalize(vN);float d=abs(dot(n,normalize(vV)));float f=pow(1.-d,2.2);float l=.68+.32*max(dot(n,normalize(vec3(.3,.5,.8))),0.);vec3 c=mix(uColor*l,uRim,f*.85);gl_FragColor=vec4(c,clamp(uOp*(1.+f*.9),0.,1.));}`});
+const hairMat=new THREE.MeshStandardMaterial({color:0xe6e6f1,roughness:.45,transparent:true,opacity:0});
+const fade=[hairMat];hairMat.side=THREE.DoubleSide;
+const fm=(c,r)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:r||.5,transparent:true,opacity:0});fade.push(m);return m;};
+const procG=new THREE.Group();bodyG.add(procG);let tgt=procG;
+const part=(geo,mat,x,y,z,rz,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.z=rz||0;m.scale.set(sx||1,sy||1,sz||1);tgt.add(m);return m;};
+const ell=(r,x,y,z,sx,sy,sz,mat)=>part(new THREE.SphereGeometry(r,28,20),mat||skinMat,x,y,z,0,sx,sy,sz);
+
+/* smooth 1D curve through [y,value] keys (Catmull-Rom) */
+function cr(tab,y){
+  y=Math.min(Math.max(y,tab[0][0]),tab[tab.length-1][0]);
+  let i=0;while(i<tab.length-2&&y>tab[i+1][0])i++;
+  const p0=tab[Math.max(i-1,0)][1],p1=tab[i][1],p2=tab[i+1][1],p3=tab[Math.min(i+2,tab.length-1)][1],t=(y-tab[i][0])/(tab[i+1][0]-tab[i][0]);
+  return .5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+}
+/* loft: stack of elliptical rings -> smooth skin surface */
+function loft(rings,seg){
+  const pos=[],idx=[];
+  rings.forEach(r=>{for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2;pos.push(r.x+Math.cos(a)*r.rx,r.y,r.z+Math.sin(a)*r.rz);}});
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+const skin=g=>tgt.add(new THREE.Mesh(g,skinMat));
+function finger(x0,y0,z0,len,r,fan){const rg=[];for(let k=0;k<=7;k++){const t=k/7;rg.push({x:x0+fan*t*len,y:y0-t*len,z:z0,rx:r*(1-.4*t),rz:r*(1-.4*t)});}skin(loft(rg,10));}
+const sm=(a,b,v)=>Math.min(Math.max((v-a)/(b-a),0),1);
+
+/* torso, arms, legs: proportions measured from the reference figure */
+const WT=[[-1.3,1.38],[-1,1.43],[-.7,1.43],[-.42,1.39],[-.13,1.32],[.16,1.26],[.45,1.21],[.74,1.12],[1.02,1.01],[1.31,.95],[1.6,.94],[1.89,.96],[2.17,1],[2.46,1.08],[2.75,1.1],[3.2,1.15],[3.6,1.2],[3.85,1.2],[4,.9],[4.15,.55],[4.3,.44],[5,.42]];
+const DT=[[-1.3,.78],[-1,.8],[-.4,.78],[.45,.65],[1.3,.62],[2.2,.74],[3,.7],[3.6,.6],[4,.45],[4.3,.4],[5,.4]];
+const ZT=[[-1.3,.2],[.45,.15],[2.2,.3],[3.4,.2],[4,.1],[4.3,0],[5,0]];
+const tr=[];for(let y=-1.3;y<=5;y+=.1)tr.push({x:0,y,z:cr(ZT,y),rx:cr(WT,y),rz:cr(DT,y)});
+skin(loft(tr,40));
+const AX=[[.5,3.75],[.74,3.45],[1.31,2.89],[1.89,2.46],[2.46,1.97],[3.04,1.6],[3.4,1.5],[3.7,1.45]];
+const AR=[[.5,.2],[.74,.23],[1.3,.29],[1.9,.33],[2.5,.34],[3,.35],[3.4,.36],[3.7,.3]];
+const LC=[[-7.4,.6],[-7.03,.6],[-6.74,.48],[-6.17,.43],[-5.59,.48],[-5.02,.5],[-4.44,.52],[-3.87,.57],[-3.29,.55],[-2.72,.58],[-2.14,.65],[-1.57,.7],[-1,.74]];
+const LR=[[-7.4,.3],[-7.03,.3],[-6.74,.27],[-6.17,.22],[-5.59,.28],[-5.02,.36],[-4.44,.41],[-3.87,.38],[-3.29,.4],[-2.72,.48],[-2.14,.55],[-1.57,.64],[-1,.69]];
+[-1,1].forEach(d=>{
+  const ar=[],lr=[];
+  for(let y=.5;y<=3.7;y+=.1){const r=cr(AR,y),sl=Math.abs(cr(AX,y+.05)-cr(AX,y-.05))/.1;ar.push({x:d*cr(AX,y),y,z:.2,rx:r*Math.sqrt(1+sl*sl),rz:r});}
+  for(let y=-7.4;y<=-1;y+=.1){const r=cr(LR,y);lr.push({x:d*cr(LC,y),y,z:.1,rx:r,rz:r*1.05});}
+  skin(loft(ar,24));skin(loft(lr,28));
+  ell(.4,d*1.5,3.6,.2);                       // shoulder
+  ell(.85,d*.6,-.7,-.1,1,.7,.7);              // gluteal curve
+  ell(.36,d*.47,-7.22,.5,.85,.45,1.9);        // foot
+  for(let k=0;k<5;k++)ell(.08-.006*Math.abs(k-2),d*.47+(k-2)*.11,-7.33,1.28-Math.abs(k-2)*.05,1,.8,1); // toes
+  /* open hand: palm turned forward, fingers fanned, angled out like the reference */
+  const hg=new THREE.Group();hg.position.set(d*3.78,.45,.2);hg.rotation.z=d*.66;procG.add(hg);tgt=hg;
+  ell(.26,0,-.38,0,1,1.25,.42);
+  [[-.2,.42,.07,-.3],[-.07,.55,.085,-.1],[.06,.6,.09,.1],[.19,.52,.085,.3]].forEach(f=>finger(d*f[0],-.62,0,f[1],f[2],d*f[3]));
+  finger(d*.3,-.25,.15,.5,.08,d*.45);        // thumb
+  tgt=procG;
+});
+/* head, face, hair */
+const n0=procG.children.length;
+ell(.8,0,5.55,.2,1,1.15,1);
+procG.children.slice(n0).forEach(m=>m.position.y-=.25);                  // head sits at the reference height
+const scanMat=new THREE.MeshBasicMaterial({color:0x1fa89a,transparent:true,opacity:.7});
+const scan=new THREE.Mesh(new THREE.TorusGeometry(1.7,.025,8,48),scanMat);scan.rotation.x=Math.PI/2;scan.scale.set(1,.55,1);scan.position.z=.4;bodyG.add(scan);
+const postBars=[];
+const postMats=[0xe91e8c,0x1fa89a,0x1fa89a].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0}));
+[[.04,13,.04,0,-.6],[3.2,.05,.05,0,3.8],[3,.05,.05,0,-.8]].forEach((b,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(b[0],b[1],b[2]),postMats[i]);m.position.set(b[3],b[4],.4);bodyG.add(m);postBars.push(m);});
+const cordMat=new THREE.MeshBasicMaterial({color:0xffb300,transparent:true,opacity:0,depthWrite:false});
+const waistMat=new THREE.MeshBasicMaterial({color:0xff9a00,transparent:true,opacity:0});
+const waistBar=new THREE.Mesh(new THREE.BoxGeometry(2.3,.05,.05),waistMat);waistBar.position.set(0,1.5,.4);bodyG.add(waistBar);
+const rings=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(1,.035,8,48),new THREE.MeshBasicMaterial({color:0xff4d4d,transparent:true,opacity:0,depthWrite:false}));root.add(m);return m;});
+const rodMat=new THREE.MeshBasicMaterial({color:0x5d6b82,transparent:true,opacity:0,depthWrite:false}),bandMat=new THREE.MeshBasicMaterial({color:0x1fa89a,transparent:true,opacity:0,depthWrite:false});
+const rods=[];for(let i=0;i<N-1;i++)[-1,1].forEach(sd=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,8),rodMat);m.visible=false;root.add(m);rods.push({m,i,sd});});
+const screws=[];for(let i=2;i<N-2;i+=2)[-1,1].forEach(sd=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),rodMat);m.visible=false;root.add(m);screws.push({m,i,sd});});
+const bands=[[8,1.3],[14,1.2],[20,1.45]].map(([i,r])=>{const m=new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,48),bandMat);m.rotation.x=Math.PI/2;m.scale.set(r,r*.7,1);m.visible=false;root.add(m);return {m,i};});
+/* ===== SLIDE 12: anatomical spine base, pelvis and coiled snake (own 3D scene) ===== */
+function buildKund(){
+const kund=new THREE.Group();kund.visible=false;kund.scale.setScalar(0);sc.add(kund);
+/* ---------- helpers: noise, smooth normals, bone colouring ---------- */
+const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const vnoise=(x,y,z)=>{const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=x-xi,yf=y-yi,zf=z-zi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+  return lerp(lerp(lerp(hash(xi,yi,zi),hash(xi+1,yi,zi),u),lerp(hash(xi,yi+1,zi),hash(xi+1,yi+1,zi),u),v),lerp(lerp(hash(xi,yi,zi+1),hash(xi+1,yi,zi+1),u),lerp(hash(xi,yi+1,zi+1),hash(xi+1,yi+1,zi+1),u),v),w);};
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const BONE_D=new THREE.Color(0x8a6a34),BONE_L=new THREE.Color(0xdcc08a),tmpc=new THREE.Color();
+function smoothN(g){const P=g.attributes.position,N=g.attributes.normal,m=new Map(),k=i=>Math.round(P.getX(i)*1e3)+','+Math.round(P.getY(i)*1e3)+','+Math.round(P.getZ(i)*1e3);
+  for(let i=0;i<P.count;i++){const key=k(i);let a=m.get(key);if(!a){a=[0,0,0];m.set(key,a);}a[0]+=N.getX(i);a[1]+=N.getY(i);a[2]+=N.getZ(i);}
+  for(let i=0;i<P.count;i++){const a=m.get(k(i)),l=Math.hypot(a[0],a[1],a[2])||1;N.setXYZ(i,a[0]/l,a[1]/l,a[2]/l);}}
+function finish(g,bump,fq,tone){
+  g.computeVertexNormals();smoothN(g);
+  const P=g.attributes.position,N=g.attributes.normal,cnt=P.count,col=new Float32Array(cnt*3);
+  for(let i=0;i<cnt;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),n=vnoise(x*fq,y*fq,z*fq)-.5;P.setXYZ(i,x+N.getX(i)*n*bump,y+N.getY(i)*n*bump,z+N.getZ(i)*n*bump);}
+  g.computeVertexNormals();smoothN(g);
+  for(let i=0;i<cnt;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+    const t=Math.min(1,Math.max(0,.52+.75*(vnoise(x*1.4,y*1.4,z*1.4)-.5)+.18*N.getY(i)+.1*N.getZ(i)+(tone||0)));
+    tmpc.copy(BONE_D).lerp(BONE_L,t);col[i*3]=tmpc.r;col[i*3+1]=tmpc.g;col[i*3+2]=tmpc.b;}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
+const boneMat=()=>new THREE.MeshStandardMaterial({vertexColors:true,color:0xc4baa8,roughness:.72,metalness:0,emissive:0x000000,transparent:true,opacity:1});
+const mL=new THREE.MeshStandardMaterial({color:0xf3c2a6,roughness:.5,emissive:0x000000,transparent:true,opacity:1}),mS=boneMat(),mH=boneMat(),mDisc=new THREE.MeshStandardMaterial({color:0x1fa89a,roughness:.3,emissive:0x0a4a44});
+function put(g,mat,par,x,y,z,sx,sy,sz,rx,ry,rz){const o=new THREE.Mesh(g,mat);o.position.set(x||0,y||0,z||0);o.scale.set(sx||1,sy||1,sz||1);o.rotation.set(rx||0,ry||0,rz||0);par.add(o);return o;}
+function link(par,a,b,rA,rB,mat,bump,seg){const A=new THREE.Vector3(a[0],a[1],a[2]),B=new THREE.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length();
+  const m=new THREE.Mesh(finish(new THREE.CylinderGeometry(rB,rA,L,seg||20,8),bump||.02,3),mat);m.position.copy(A).add(B).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(m);return m;}
+/* ---------- lumbar vertebrae ---------- */
+function vertebra(y,w){
+  const G=new THREE.Group();G.position.y=y;G.scale.setScalar(w);kund.add(G);
+  put(new THREE.CylinderGeometry(.9,1,.64,24),mL,G,0,0,0,1.1,1,.9);
+  put(new THREE.BoxGeometry(.24,.2,1.0),mL,G,0,-.04,-1.2,1,1,1,.3,0,0);
+  put(new THREE.BoxGeometry(3.4,.14,.28),mL,G,0,0,-.6);
+  return G;}
+function disc(y,w){put(new THREE.CylinderGeometry(.84,.84,.2,20),mDisc,kund,0,y,0,w,w,w*.85);}
+for(let i=0;i<5;i++){const y=1.4+i*1.2,w=1.08-.035*i;vertebra(y,w);if(i<4)disc(y+.6,w);}
+disc(1.0,1.05);
+/* ---------- sacrum + coccyx ---------- */
+const prof=[[.1,-2.1],[.32,-1.6],[.7,-.9],[1.1,-.1],[1.45,.6],[1.6,1.0],[1.4,1.15]];
+const rAt=y=>{for(let i=0;i<prof.length-1;i++){const a=prof[i],b=prof[i+1];if(y>=a[1]&&y<=b[1])return lerp(a[0],b[0],(y-a[1])/(b[1]-a[1]));}return .3;};
+const sg=new THREE.LatheGeometry(prof.map(p=>new THREE.Vector2(p[0],p[1])),64),SP0=sg.attributes.position;
+for(let i=0;i<SP0.count;i++){let x=SP0.getX(i),y=SP0.getY(i),z=SP0.getZ(i);
+  x*=1+.3*smooth((y-.1)/.9);z*=.5;if(z>0)z-=.2*Math.exp(-x*x/.5)*smooth((y+1.8)/2.4);z+=.24*Math.pow(Math.max(0,-y-.2),1.3);SP0.setXYZ(i,x,y,z);}
+put(finish(sg,.04,2.2),mS,kund,0,-.2,0,1,1,1);
+const holeMat=new THREE.MeshStandardMaterial({color:0x5a3b10,roughness:1});
+for(let k=0;k<4;k++)[-1,1].forEach(sd=>{const yl=.5-k*.45,r=rAt(yl)*(1+.3*smooth((yl-.1)/.9));put(new THREE.SphereGeometry(1,12,10),holeMat,kund,sd*r*.42,yl-.2,r*.45+.03+.24*Math.pow(Math.max(0,-yl-.2),1.3),.1,.14,.06);});
+put(finish(new THREE.ConeGeometry(.3,.95,20,4),.03,3),mS,kund,0,-2.55,.25,1,1,.8,Math.PI,0,0);
+/* ---------- hip bones: smooth extruded outline with obturator opening ---------- */
+function chaikin(p,n){for(let k=0;k<n;k++){const o=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];o.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]]);}p=o;}return p;}
+function mirrorG(g){const m=g.clone();['position','normal','color'].forEach(n=>{const a=m.attributes[n].array;for(let i=0;i<a.length;i+=9)for(let k=0;k<3;k++){const t=a[i+3+k];a[i+3+k]=a[i+6+k];a[i+6+k]=t;}if(n!=='color')for(let i=0;i<a.length;i+=3)a[i]=-a[i];});return m;}
+const outline=chaikin([[1.5,2.0],[2.2,2.75],[3.2,3.05],[4.0,2.65],[4.5,1.75],[4.6,.8],[4.3,-.2],[3.95,-.9],[3.95,-1.7],[3.7,-2.4],[3.35,-3.1],[3.05,-3.9],[2.45,-4.35],[1.85,-4.05],[1.55,-3.45],[.95,-3.55],[.28,-3.35],[.1,-2.8],[.5,-2.3],[1.1,-1.8],[1.5,-1.0],[1.5,.2],[1.3,1.2]],3);
+const shp=new THREE.Shape();shp.moveTo(outline[0][0],outline[0][1]);for(let i=1;i<outline.length;i++)shp.lineTo(outline[i][0],outline[i][1]);shp.closePath();
+const hole=new THREE.Path();hole.absellipse(2.2,-2.85,.78,.62,0,Math.PI*2,false,0);shp.holes.push(hole);
+const hg=new THREE.ExtrudeGeometry(shp,{depth:.5,bevelEnabled:true,bevelThickness:.22,bevelSize:.2,bevelSegments:4,curveSegments:24,steps:1}),HP=hg.attributes.position;
+for(let i=0;i<HP.count;i++){const x=HP.getX(i),y=HP.getY(i);let z=HP.getZ(i)-.25;z+=-.13*Math.pow(Math.max(0,y+.4),1.35)+1.1*Math.pow(Math.max(0,-y-2.3)/1.6,1.5)-.025*(x-2.6)*(x-2.6);HP.setXYZ(i,x,y,z);}
+finish(hg,.035,2.2);
+put(hg,mH,kund,0,0,0);put(mirrorG(hg),mH,kund,0,0,0);
+put(new THREE.BoxGeometry(.5,.9,.55),mDisc,kund,0,-3.1,.55);
+/* ---------- thigh bones ---------- */
+[-1,1].forEach(sd=>{
+  put(finish(new THREE.SphereGeometry(1,40,28),.02,2.5),mH,kund,sd*3.95,-1.9,.15,.66,.66,.66);
+  put(finish(new THREE.TorusGeometry(.8,.17,14,36),.02,2.5),mH,kund,sd*3.75,-1.8,.1,1,1,1,0,sd*1.15,0);
+  link(kund,[sd*4.0,-2.05,.15],[sd*4.65,-3.0,.05],.3,.42,mH,.02,24);
+  put(finish(new THREE.SphereGeometry(1,32,22),.03,2.5),mH,kund,sd*4.8,-3.15,0,.5,.72,.46);
+  link(kund,[sd*4.4,-3.4,.1],[sd*3.7,-9.6,.2],.42,.36,mH,.03,32);});
+/* ---------- soft aura behind everything ---------- */
+const ac=document.createElement('canvas');ac.width=ac.height=256;{const g=ac.getContext('2d'),gr=g.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'rgba(255,214,140,.55)');gr.addColorStop(.5,'rgba(255,200,150,.22)');gr.addColorStop(1,'rgba(255,200,150,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);}
+const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(ac),transparent:true,depthWrite:false,opacity:.8}));aura.scale.set(20,20,1);aura.position.set(0,-1.8,-4);kund.add(aura);
+/* ---------- snake ---------- */
+function snakeTex(bump){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  if(bump){g.fillStyle='#808080';g.fillRect(0,0,512,256);}
+  else{const gr=g.createLinearGradient(0,0,0,256);[[0,'#3a0a18'],[.2,'#6b1228'],[.36,'#a52340'],[.46,'#e8a58f'],[.5,'#f6dfb0'],[.54,'#e8a58f'],[.64,'#a52340'],[.8,'#6b1228'],[1,'#3a0a18']].forEach(a=>gr.addColorStop(a[0],a[1]));g.fillStyle=gr;g.fillRect(0,0,512,256);
+    g.fillStyle='rgba(28,24,8,.5)';for(let k=0;k<4;k++)[0,256].forEach(yy=>{g.beginPath();g.ellipse(k*128+64,yy,40,34,0,0,Math.PI*2);g.fill();});}
+  const sw=26,sh=18;
+  for(let r=0;r*sh<=256;r++){const y=r*sh,v=y/256;if(v>.4&&v<.6)continue;
+    for(let k=-1;k<=512/sw+1;k++){const x=k*sw+(r%2)*sw/2;g.beginPath();g.moveTo(x,y-sh*.62);g.lineTo(x+sw*.55,y);g.lineTo(x,y+sh*.62);g.lineTo(x-sw*.55,y);g.closePath();
+      if(bump){g.fillStyle='#a2a2a2';g.fill();g.strokeStyle='#2a2a2a';g.lineWidth=2.2;g.stroke();}else{g.fillStyle='rgba(255,210,200,.10)';g.fill();g.strokeStyle='rgba(30,4,10,.6)';g.lineWidth=1.4;g.stroke();}}}
+  for(let k=0;k<512/22+1;k++){const x=k*22;g.beginPath();g.rect(x+1,256*.4,20,256*.2);
+    if(bump){g.fillStyle='#a8a8a8';g.fill();g.strokeStyle='#2a2a2a';g.lineWidth=2.2;g.stroke();}else{g.fillStyle='rgba(255,250,215,.08)';g.fill();g.strokeStyle='rgba(80,66,22,.6)';g.lineWidth=1.4;g.stroke();}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
+const sp=[[.5,-8.6,1.2],[-1.2,-7.6,1.3],[-1.1,-6.3,1.4],[.4,-5.4,1.5],[1.2,-4.4,1.7],[.3,-3.5,1.8],[-.9,-2.6,1.8],[-.4,-1.6,1.8],[.7,-.6,1.85],[1.1,.6,1.95],[.5,1.8,2.0]].map(a=>new THREE.Vector3(a[0],a[1],a[2]));
+for(let j=0;j<=56;j++){const s=j/56,th=Math.PI/2-Math.PI*4*s,R=2.25-.15*s;sp.push(new THREE.Vector3(R*Math.cos(th),2.7+4.4*s,R*Math.sin(th)));}
+[[1.3,7.6,2.3],[2.4,8.0,2.1],[3.5,8.0,1.9]].forEach(a=>sp.push(new THREE.Vector3(a[0],a[1],a[2])));
+const C=new THREE.CatmullRomCurve3(sp,false,'centripetal');
+const SNS=320,SNR=20,NECK=.965,SNL=5,L=C.getLength(),SP=[],ST=[],SS=[],SU=[],up=new THREE.Vector3(0,1,0);let prevS=new THREE.Vector3(0,0,1);
+for(let i=0;i<=SNS;i++){const u=NECK*i/SNS;SP.push(C.getPointAt(u));const T=C.getTangentAt(u).normalize();ST.push(T);
+  let S=prevS.clone().addScaledVector(T,-prevS.dot(T)).normalize();let U=new THREE.Vector3().crossVectors(T,S).normalize();
+  const des=up.clone().addScaledVector(T,-up.dot(T));if(des.length()>.3){des.normalize();const psi=Math.atan2(des.dot(S),des.dot(U))*.12,cs=Math.cos(psi),sn=Math.sin(psi),U2=U.clone().multiplyScalar(cs).addScaledVector(S,sn),S2=S.clone().multiplyScalar(cs).addScaledVector(U,-sn);U=U2;S=S2;}
+  prevS=S;SS.push(S);SU.push(U);}
+const nV=(SNS+1)*(SNR+1),pos=new Float32Array(nV*3),nor=new Float32Array(nV*3),uv=new Float32Array(nV*2),idx=[];
+for(let i=0;i<=SNS;i++)for(let j=0;j<=SNR;j++){const k=i*(SNR+1)+j;uv[k*2]=NECK*i/SNS*L/SNL;uv[k*2+1]=j/SNR;if(i<SNS&&j<SNR){const a=k,b=k+1,c=k+SNR+1,d=k+SNR+2;idx.push(a,b,c,b,d,c);}}
+const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(pos,3));sgeo.setAttribute('normal',new THREE.BufferAttribute(nor,3));sgeo.setAttribute('uv',new THREE.BufferAttribute(uv,2));sgeo.setIndex(idx);
+const scol=new Float32Array(nV*3).fill(.8);sgeo.setAttribute('color',new THREE.BufferAttribute(scol,3));
+const sMat=new THREE.MeshStandardMaterial({vertexColors:true,map:snakeTex(false),bumpMap:snakeTex(true),bumpScale:.7,roughness:.45,metalness:.08,side:THREE.DoubleSide});
+const snakeG=new THREE.Group();const snake=new THREE.Mesh(sgeo,sMat);snake.frustumCulled=false;snakeG.add(snake);
+const rad=q=>{const base=q<.28?.03+.5*Math.pow(Math.sin(q/.28*Math.PI/2),.8):q>.9?.53-.15*((q-.9)/.1):.53;return base*(1+.025*Math.sin(q*60));};
+/* head */
+const head=new THREE.Group();head.scale.setScalar(2.15);snakeG.add(head);
+{const HG=new THREE.SphereGeometry(1,64,40),HP=HG.attributes.position,col=new Float32Array(HP.count*3),cT=new THREE.Color(0x4a0d1c),cS=new THREE.Color(0xa52340),cB=new THREE.Color(0xecdca0),c=new THREE.Color();
+  for(let i=0;i<HP.count;i++){const x=HP.getX(i),y=HP.getY(i),z=HP.getZ(i),f=(x+1)/2,k=Math.pow(1-f,1.0);
+    /* triangular wedge: narrow snout, wide jaw hinge, flat crown, slight neck pinch */
+    const jaw=Math.exp(-Math.pow((f-.28)/.2,2));
+    let sz=.07+.17*k+.12*jaw,sy=.075+.07*k+.02*jaw;
+    let yy=y*sy;if(y>0)yy*=.8+.2*(1-y);
+    const zz=z*sz*(1+.12*Math.pow(Math.abs(z),3)*0);
+    if(y>.15)c.copy(cS).lerp(cT,Math.min(1,(y-.15)/.7));else if(y>-.3)c.copy(cS);else c.copy(cS).lerp(cB,Math.min(1,(-.3-y)/.3));
+    c.multiplyScalar(.9+.2*vnoise(x*18,y*18,z*18));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+    HP.setXYZ(i,x*.66,yy,zz);}
+  HG.setAttribute('color',new THREE.BufferAttribute(col,3));HG.computeVertexNormals();
+  head.add(new THREE.Mesh(HG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.08})));
+  /* scale pattern ridge on the crown */
+  const ridge=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.MeshStandardMaterial({color:0xecdca0,roughness:.5,metalness:.2}));ridge.scale.set(.2,.012,.035);ridge.position.set(-.08,.14,0);head.add(ridge);}
+const eyeM=new THREE.MeshStandardMaterial({color:0xf0c040,emissive:0x5a3c00,roughness:.2,metalness:.3}),blackM=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.2}),browM=new THREE.MeshStandardMaterial({color:0x4a0d1c,roughness:.5});
+[-1,1].forEach(sd=>{
+  put(new THREE.SphereGeometry(1,20,14),eyeM,head,.2,.07,sd*.2,.07,.07,.07);
+  put(new THREE.SphereGeometry(1,12,10),blackM,head,.2,.072,sd*.265,.013,.06,.012);
+  put(new THREE.SphereGeometry(1,16,10),browM,head,.17,.14,sd*.2,.2,.04,.055,0,0,-sd*.15);
+  put(new THREE.SphereGeometry(1,8,6),blackM,head,.53,.075,sd*.045,.02,.02,.02);
+  put(new THREE.SphereGeometry(1,12,6),blackM,head,.2,-.05,sd*.165,.4,.007,.02,0,sd*.05,0);});
+const tongue=new THREE.Group();tongue.position.set(.6,-.035,0);head.add(tongue);
+const tM=new THREE.MeshBasicMaterial({color:0x7e1b1b});
+put(new THREE.CylinderGeometry(.01,.01,.22,6),tM,tongue,.11,0,0,1,1,1,0,0,Math.PI/2);
+[-1,1].forEach(sd=>put(new THREE.CylinderGeometry(.004,.01,.18,6),tM,tongue,.3,0,sd*.04,1,1,1,0,sd*.35,Math.PI/2));
+const _b=new THREE.Matrix4(),_z=new THREE.Vector3();
+let ascPh=0;
+function updateSnake(t){
+  /* rise cycle: climb bottom to top (6s), hold (1.6s), glide back down (2.4s) */
+  const per=10,ph=(t%per)/per,ease=x=>x*x*(3-2*x);
+  const r=ph<.6?ease(ph/.6):ph<.76?1:1-ease((ph-.76)/.24);ascPh=r;
+  const hf=SNS*(.4+.6*r),hi=Math.min(SNS,Math.floor(hf)),fr=hf-hi,hj=Math.min(SNS,hi+1);
+  const pc=((t*.16)%1.25)*hf;           /* gold pulse sweeping up the body */
+  for(let i=0;i<=SNS;i++){const on=i<=hi,q=on?i/hf:1,env=.35+.65*Math.min(1,q*2.2),w=.07*Math.sin(t*3-q*38)*env,r0=on?rad(q)*(1+.012*Math.sin(t*1.6-q*9)):0,ii=on?i:hi,Pi=SP[ii],S=SS[ii],U=SU[ii];
+    const cx=Pi.x+S.x*w+U.x*w*.4,cy=Pi.y+S.y*w+U.y*w*.4,cz=Pi.z+S.z*w+U.z*w*.4,pl=Math.exp(-Math.pow((i-pc)/16,2)),cc=.72+.28*pl+(i<=hi?0:0);
+    for(let j=0;j<=SNR;j++){const ph2=j/SNR*Math.PI*2,cp=Math.cos(ph2),sp2=Math.sin(ph2),dx=cp*U.x+sp2*S.x,dy=cp*U.y+sp2*S.y,dz=cp*U.z+sp2*S.z,rr=r0*(cp<0?1+.1*cp:1),k=(i*(SNR+1)+j)*3;
+      pos[k]=cx+dx*rr;pos[k+1]=cy+dy*rr;pos[k+2]=cz+dz*rr;nor[k]=dx;nor[k+1]=dy;nor[k+2]=dz;scol[k]=cc*(1+.25*pl);scol[k+1]=cc*(1+.12*pl);scol[k+2]=cc*(1-.25*pl);}}
+  sgeo.attributes.position.needsUpdate=true;sgeo.attributes.normal.needsUpdate=true;sgeo.attributes.color.needsUpdate=true;
+  const T=ST[hi].clone().lerp(ST[hj],fr).normalize(),U=SU[hi],w=.07*Math.sin(t*3-38),ex=SP[hi].x+(SP[hj].x-SP[hi].x)*fr+SS[hi].x*w+U.x*w*.4,ey=SP[hi].y+(SP[hj].y-SP[hi].y)*fr+SS[hi].y*w+U.y*w*.4,ez=SP[hi].z+(SP[hj].z-SP[hi].z)*fr+SS[hi].z*w+U.z*w*.4;
+  _z.crossVectors(T,up).normalize();const Y=new THREE.Vector3().crossVectors(_z,T);
+  _b.makeBasis(T,Y,_z);head.quaternion.setFromRotationMatrix(_b);head.rotateZ(.06*Math.sin(t*1.3)+.1*(1-r));head.rotateY(.12*Math.sin(t*.8));
+  head.position.set(ex+T.x*.8,ey+T.y*.8+.03*Math.sin(t*2),ez+T.z*.8);
+  tongue.scale.x=Math.max(.04,Math.sin(t*8)>.5?1:.04);}
+updateSnake(0);
+/* ---------- load-flow dots ---------- */
+const flowMat=new THREE.MeshBasicMaterial({color:0xff4d4d,transparent:true,opacity:0,depthTest:false});
+const flow=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),flowMat);m.scale.setScalar(.12);m.renderOrder=6;kund.add(m);flow.push({m,i:i%8,g:i<8?0:i<16?1:2});}
+root.add(snakeG);snakeG.scale.setScalar(.5);snakeG.position.set(0,-.2,0);snakeG.visible=false;
+return {kund,snakeG,mL,mS,mH,flow,flowMat,updateSnake,aura};
+}
+
+const AXR=()=>{try{return buildAxes();}catch(e){console.warn('slide 13 scene failed',e);return null;}};
+const K=(()=>{try{return buildKund();}catch(e){console.warn('slide 12 scene failed',e);return null;}})();
+/* ===== skeleton extras: scapulae, ribs, pelvis (tracked to the spine) ===== */
+const boneM=new THREE.MeshStandardMaterial({color:0xf1e6cf,roughness:.45,metalness:.04,transparent:true,opacity:1});
+const skel=new THREE.Group();root.add(skel);
+function scapG(sd){const sh=new THREE.Shape();sh.moveTo(0,1.5);sh.bezierCurveTo(.5,1.45,.9,1.2,1.0,.9);sh.bezierCurveTo(.8,.2,.45,-.6,.05,-1.35);sh.bezierCurveTo(-.4,-.8,-.6,0,-.55,.7);sh.bezierCurveTo(-.5,1.1,-.3,1.4,0,1.5);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:3,curveSegments:14});g.translate(0,0,-.1);const m=new THREE.Mesh(g,boneM);m.scale.set(sd*.95,.95,.95);
+  const sp=new THREE.Mesh(new THREE.CylinderGeometry(.04,.07,1.7,8),boneM);sp.rotation.z=Math.PI/2+sd*.18;sp.position.set(sd*.55,.75,.08);m.add(sp);return m;}
+const scL=scapG(1),scR=scapG(-1);skel.add(scL,scR);
+function hipG(sd){const sh=new THREE.Shape();sh.moveTo(0,.9);sh.bezierCurveTo(.9,1.3,1.9,1.1,2.2,.35);sh.bezierCurveTo(2.3,-.3,1.6,-.7,1.3,-1.0);sh.bezierCurveTo(1.0,-1.4,.5,-1.5,.1,-1.2);sh.bezierCurveTo(-.1,-.4,-.1,.4,0,.9);
+  const hole=new THREE.Path();hole.absellipse(1.05,-.35,.28,.4,0,Math.PI*2,true);sh.holes.push(hole);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelThickness:.08,bevelSize:.07,bevelSegments:3,curveSegments:16});g.translate(0,0,-.06);const m=new THREE.Mesh(g,boneM);m.scale.x=sd;return m;}
+const hpL=hipG(1),hpR=hipG(-1);skel.add(hpL,hpR);
+const ribs=[];for(let i=0;i<10;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1,.035,6,28,Math.PI*1.25),boneM);r.rotation.x=Math.PI/2;skel.add(r);ribs.push(r);}
+function updateSkel(){
+  const k=4.7/FIT.h,swx=(postBars[1].scale.x*3.2-.6)/2*k*.55,hwx=(postBars[2].scale.x*3-1.2)/2*k*.5,tz=-.55;
+  const a=P[9],b=P[7],c=P[23]||P[22];
+  scL.position.set(a.x+Math.max(1.2,swx)*.6,a.y+.2,a.z+tz-.15);scR.position.set(a.x-Math.max(1.2,swx)*.6,a.y+.2,a.z+tz-.15);
+  const tl=postBars[1].rotation.z*-.5;scL.rotation.z=-.1+tl;scR.rotation.z=.1+tl;scL.rotation.y=.25;scR.rotation.y=-.25;
+  const sa=P[24],hs=Math.max(.9,hwx*.5);
+  hpL.position.set(sa.x+.35,sa.y-.7,sa.z-.1);hpR.position.set(sa.x-.35,sa.y-.7,sa.z-.1);
+  hpL.rotation.z=-.15+postBars[2].rotation.z;hpR.rotation.z=.15+postBars[2].rotation.z;hpL.scale.set(hs/1.4+.5,hs/1.4+.5,1);hpR.scale.set(-(hs/1.4+.5),hs/1.4+.5,1);
+  ribs.forEach((r,i)=>{const v=P[Math.min(N-1,i+8-2)];const w=1.7-.5*Math.abs(i-4)/5+(Math.max(1.2,swx)-1.2)*.2;r.position.set(v.x,v.y-.05,v.z-.2);r.scale.set(w,w*.8,w);r.rotation.z=0;r.rotation.y=-Math.PI*.1;});
+  skel.visible=slide>0&&(slide<12||(slide===17||slide===18)||(slide===16&&spSt()>=2));boneM.opacity=Math.min(1,.2+skinOp*2.2);
+}
+/* ===== SLIDE 14: 2D degrees-of-freedom board ===== */
+(function(){
+  const NS='http://www.w3.org/2000/svg',E=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+  const host=document.createElement('div');host.id='dof2d';document.body.appendChild(host);
+  const svg=E('svg',{viewBox:'0 0 1000 1040',role:'img','aria-label':'3, 4, 5 and 6 degrees of freedom of a vertebra'},host);
+  const RED='#e02424',REDE='#7d1212',NAV='#2b2d6e',NAVE='#12143a';
+  function arc(cx,cy,r,a0,a1,w){const N=40,hd=26,sg=Math.sign(a1-a0),tb=a1-sg*hd,pt=(a,rr)=>[cx+rr*Math.cos(a*Math.PI/180),cy+rr*Math.sin(a*Math.PI/180)],hw=t=>w*(.35+.65*t);
+    let d=[],o=[],i=[];for(let k=0;k<=N;k++){const t=k/N,a=a0+(tb-a0)*t;o.push(pt(a,r+hw(t)));i.push(pt(a,r-hw(t)));}
+    const hO=pt(tb,r+w*2.1),tip=pt(a1+sg*5,r),hI=pt(tb,r-w*2.1);
+    const poly=[...o,hO,tip,hI,...i.reverse()];return 'M'+poly.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L')+'Z';}
+  function dbl(x1,y1,x2,y2,w){const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,hl=46,hw=w*2.6,sw=w*.8,P=[[0,0],[hl,hw],[hl,sw],[L-hl,sw],[L-hl,hw],[L,0],[L-hl,-hw],[L-hl,-sw],[hl,-sw],[hl,-hw]];
+    return 'M'+P.map(q=>(x1+ux*q[0]+nx*q[1]).toFixed(1)+','+(y1+uy*q[0]+ny*q[1]).toFixed(1)).join(' L')+'Z';}
+  const cells=[[0,0,3],[500,0,4],[0,520,5],[500,520,6]];
+  cells.forEach(([ox,oy,n],ci)=>{
+    const c=E('g',{class:'cell',transform:`translate(${ox},${oy})`,style:`--c:${ci}`},svg);
+    /* translations first so rotations sit on top, like the reference */
+    const T=[[n>=4,'M95 125 L400 395','ap',[8,7]],[n>=5,'M60 345 L395 255','lat',[7,-3]],[n>=6,'M255 95 L255 440','vert',[0,-8]]];
+    T.forEach(([on,pp,cls,mv],k)=>{if(!on)return;const m=pp.match(/-?\d+/g).map(Number),g=E('g',{class:'tr '+cls,style:`--dx:${mv[0]*2}px;--dy:${mv[1]*2}px;--k:${k}`},c);
+      E('path',{d:dbl(m[0]+4,m[1]+5,m[2]+4,m[3]+5,16),fill:NAVE},g);E('path',{d:dbl(m[0],m[1],m[2],m[3],16),fill:NAV,stroke:'#0b0c26','stroke-width':3,'stroke-linejoin':'round'},g);
+      E('path',{d:dbl(m[0],m[1],m[2],m[3],4),fill:'#8f93ff',opacity:.55},g);});
+    const R=[[160,190,85,350,188,'lb',-1],[285,205,95,112,-102,'fe',1],[200,335,92,186,14,'ar',1]];
+    R.forEach(([cx,cy,r,a0,a1,cls,sg],k)=>{const g=E('g',{class:'rot '+cls,style:`--s:${sg*14}deg;--k:${k}`},c),d=arc(cx,cy,r,a0,a1,15);
+      const sh=E('path',{d,fill:REDE,transform:'translate(5,6)'},g);E('path',{d,fill:RED,stroke:'#2a0606','stroke-width':3,'stroke-linejoin':'round'},g);
+      E('path',{d:arc(cx,cy,r-3,a0,a1-Math.sign(a1-a0)*14,3),fill:'#ff9a9a',opacity:.55},g);});
+    const tx=(x,y,t,cls,sz)=>{const e=E('text',{x,y,'text-anchor':'middle',class:'lbl '+(cls||''),'font-size':sz||30},c);t.split('|').forEach((ln,i)=>{const s=E('tspan',{x,dy:i?sz*1.05||32:0},e);s.textContent=ln;});};
+    tx(120,52,'Lateral Bend');tx(380,62,'Flexion/Extension','',26);tx(205,452,'Axial Rotation');
+    if(n>=4)tx(398,462,'Anterior|Posterior|Translation','tl',22);
+    if(n>=5)tx(70,300,'Lateral|Translation','tl',22);
+    if(n>=6)tx(255,92,'Vertical Translation','tl',22);
+    const cap=E('text',{x:250,y:508,'text-anchor':'middle',class:'cap'},c);cap.textContent=n+' DOF';
+  });
+  const st=document.createElement('style');st.textContent=`
+#dof2d{position:fixed;right:1.5vw;top:55%;transform:translateY(-50%);width:min(46vw,74vh);z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}
+body.dof #dof2d{opacity:1}
+#dof2d .lbl{font-family:var(--head);font-weight:700;fill:#161428;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+#dof2d .lbl.tl{fill:#2b2d6e}
+#dof2d .cap{font:700 46px 'Cinzel',var(--head);letter-spacing:.16em;fill:#e02424;paint-order:stroke;stroke:#fff;stroke-width:7px}
+#dof2d .cell{transform-box:fill-box;transition:opacity .45s,filter .45s}
+#dof2d.hasact .cell{opacity:.42}#dof2d.hasact .cell.act{opacity:1;filter:drop-shadow(0 8px 16px rgba(224,36,36,.28))}
+body.dof #dof2d .cell{animation:cin .9s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--c)*.18s)}
+@keyframes cin{from{opacity:0;transform:translateY(24px) scale(.94)}}
+#dof2d .rot,#dof2d .tr{transform-box:fill-box;transform-origin:center}
+body.dof #dof2d .rot{animation:swing 3s ease-in-out infinite;animation-delay:calc(var(--k)*-.9s)}
+@keyframes swing{0%,100%{transform:rotate(calc(var(--s)*-1))}50%{transform:rotate(var(--s))}}
+body.dof #dof2d .tr{animation:slide 2.6s ease-in-out infinite;animation-delay:calc(var(--k)*-.7s)}
+@keyframes slide{0%,100%{transform:translate(calc(var(--dx)*-1),calc(var(--dy)*-1))}50%{transform:translate(var(--dx),var(--dy))}}
+@media(max-width:700px){#dof2d{right:0;width:100vw;top:62%}}
+@media(prefers-reduced-motion:reduce){#dof2d *{animation:none!important}}`;document.head.appendChild(st);
+})();
+/* ===== small human body icons (filled body shape, upper body bends at the waist) ===== */
+function humHTML(type,a,k){
+  const arm=d=>`<path class="ao" d="${d}"/><path class="ai" d="${d}"/>`;
+  let low='',up='',py=10;
+  if(type==='front'){
+    low='<path class="hb" d="M-21,6 C-27,20 -25,34 -20,48 L-16,90 Q-15,95 -9,95 L-5,95 L-3,52 L0,46 L3,52 L5,95 L9,95 Q15,95 16,90 L20,48 C25,34 27,20 21,6 Z"/>';
+    up=arm('M-24,-34 C-31,-20 -30,-4 -28,14')+arm('M24,-34 C31,-20 30,-4 28,14')+
+      '<path class="hb" d="M-22,-38 Q0,-47 22,-38 C27,-28 21,-10 15,2 C13,6 17,10 20,12 L-20,12 C-17,10 -13,6 -15,2 C-21,-10 -27,-28 -22,-38 Z"/><rect class="hb" x="-5" y="-50" width="10" height="12" rx="4"/><ellipse class="hb" cx="0" cy="-62" rx="11" ry="13.5"/><path class="hr" d="M-12,-60 C-14,-81 14,-81 12,-60 C9,-69 -9,-69 -12,-60 Z"/><path class="hr" d="M-12,-62 C-15,-52 -14,-45 -10,-43 L-9,-58 Z"/><path class="hr" d="M12,-62 C15,-52 14,-45 10,-43 L9,-58 Z"/>';
+  }else if(type==='side'){
+    low='<path class="hb" d="M-11,6 C-15,20 -13,38 -9,50 L-8,88 L-10,95 L10,95 Q12,93 9,90 L2,88 L3,52 C9,40 13,24 11,6 Z"/>';
+    up='<path class="hb" d="M-12,-36 C-16,-20 -12,-6 -12,12 L11,12 C9,2 14,-8 13,-22 C12,-30 8,-38 2,-42 C-4,-42 -10,-40 -12,-36 Z"/><rect class="hb" x="-4" y="-50" width="9" height="12" rx="4"/><ellipse class="hb" cx="2" cy="-62" rx="12" ry="13.5"/><path class="hb" d="M13,-62 L18,-57 L13,-55 Z"/><path class="hr" d="M-10,-60 C-12,-81 15,-81 14,-62 C8,-69 -2,-69 -10,-60 Z"/><path class="hr" d="M-10,-62 C-14,-54 -12,-46 -8,-44 L-4,-58 Z"/>'+arm('M0,-34 C2,-20 4,-6 5,12');
+  }else{
+    py=12;low='<ellipse class="hb" cx="0" cy="12" rx="24" ry="14" opacity=".35"/>';
+    up='<ellipse class="hb" cx="0" cy="12" rx="38" ry="14"/><circle class="hb" cx="-40" cy="14" r="7"/><circle class="hb" cx="40" cy="14" r="7"/><circle class="hb" cx="0" cy="12" r="12"/><path class="hr" d="M-12,12 A12,12 0 0 1 12,12 Z"/><path class="hb" d="M-4,23 L0,30 L4,23 Z"/>';
+  }
+  return low+`<g transform="translate(0,${py})"><g class="mv mvx" style="--a:${a}deg;--k:${k||0}"><g transform="translate(0,${-py})">${up}</g></g></g>`;
+}
+const HUMCSS='.hb{fill:#f2c1a4;stroke:#161428;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.hr{fill:#3b2a22;stroke:none}.ao{fill:none;stroke:#161428;stroke-width:11.5;stroke-linecap:round}.ai{fill:none;stroke:#f2c1a4;stroke-width:8;stroke-linecap:round}';
+/* ===== SLIDE 20: spinal movements by region (2D) ===== */
+(function(){
+  const NS='http://www.w3.org/2000/svg',E=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+  const host=document.createElement('div');host.id='vm2d';document.body.appendChild(host);
+  const svg=E('svg',{viewBox:'0 0 1000 1090',role:'img','aria-label':'Flexion/extension, lateral bending and axial rotation of the cervical, thoracic and lumbar spine'},host);
+  const INK='#161428',RED='#e02424',SK='#fffaf6',SW=4.4;
+  const st=(o)=>Object.assign({fill:SK,stroke:INK,'stroke-width':SW,'stroke-linejoin':'round','stroke-linecap':'round'},o||{});
+  const mv=(parent,px,py,amp,cls,k)=>{const o=E('g',{transform:`translate(${px},${py})`},parent),m=E('g',{class:'mv '+(cls||''),style:`--a:${amp}deg;--k:${k||0}`},o),c=E('g',{transform:`translate(${-px},${-py})`},m);return c;};
+  const R={ /* per-region proportions */
+    c:{w:54,h:40,dH:12,len:38,tyc:6,wing:34,wa:18,rb:34,ry:23,sp:44,tw:12,key:'Cervical'},
+    t:{w:60,h:46,dH:12,len:30,tyc:40,wing:54,wa:-14,rb:28,ry:27,sp:66,tw:14,key:'Thoracic'},
+    l:{w:76,h:54,dH:14,len:46,tyc:0,wing:60,wa:0,rb:42,ry:30,sp:50,tw:16,key:'Lumbar'}};
+  /* ---- side view: two vertebrae, upper one tips about the disc ---- */
+  function sideVert(g,p,yc,bx){
+    const x0=bx-p.w/2,x1=bx+p.w/2,h=p.h,v=E('g',{transform:`translate(0,${yc})`},g);
+    const tx=x0-34-p.len,ty=p.tyc;
+    E('path',st({d:`M${x0+2},${-h/2+6} C${x0-12},${-h/2-8} ${x0-26},${-h/2-10} ${x0-34},${-h/2} L${tx},${ty-6} Q${tx-7},${ty+4} ${tx+4},${ty+10} L${x0-24},${h/2-4} C${x0-16},${h/2+6} ${x0-8},${h/2+2} ${x0+2},${h/2-8} Z`}),v);
+    E('ellipse',st({cx:x0-12,cy:h/2-12,rx:9,ry:6,'stroke-width':3.4}),v);
+    E('path',st({d:`M${x0},${-h/2} H${x1-6} Q${x1+2},${-h/2} ${x1+2},${-h/2+8} L${x1-3},0 L${x1+2},${h/2-8} Q${x1+2},${h/2} ${x1-6},${h/2} H${x0} Z`}),v);
+    E('path',{d:`M${x0+6},${-h/2+9} H${x1-10}`,stroke:INK,'stroke-width':2.4,opacity:.35,'stroke-linecap':'round'},v);
+  }
+  function oval(g,x,y,rx,ry,t,fs){E('ellipse',st({cx:x,cy:y,rx,ry,fill:'#fff','stroke-width':3.4}),g);if(t){const tt=E('text',{x,y:y+fs*.36,'text-anchor':'middle',class:'ov','font-size':fs},g);tt.textContent=t;}}
+  function sideCell(g,p,k){
+    const bx=14,off=(p.h+p.dH)/2;
+    sideVert(g,p,off,bx);
+    const up=mv(g,bx,0,k.a,'',k.k);sideVert(up,p,-off,bx);
+    E('rect',st({x:bx-p.w/2,y:-p.dH/2,width:p.w,height:p.dH,rx:4,fill:'#fff'}),g);
+    if(p===R.c){oval(g,bx+p.w/2-14,off*.1,10,22,'',0);const a=E('text',{x:bx+p.w/2-14,y:-3,'text-anchor':'middle',class:'ov','font-size':16},g);a.textContent='E';const b=E('text',{x:bx+p.w/2-14,y:15,'text-anchor':'middle',class:'ov','font-size':16},g);b.textContent='F';}
+    else if(p===R.t){oval(g,bx+8,-p.h/2-p.dH/2+4,9,11,'E',15);oval(g,bx+8,p.h/2+p.dH/2-4,9,11,'F',15);}
+    else{oval(g,bx-16,0,12,16,'E',17);oval(g,bx+24,0,12,16,'F',17);}
+  }
+  /* ---- front view: lateral bending to R / L ---- */
+  function frontVert(g,p,yc){
+    const v=E('g',{transform:`translate(0,${yc})`},g),w=p.w,h=p.h;
+    [-1,1].forEach(sd=>{
+      const o=E('g',{transform:`translate(${sd*(w/2-4)},${-h/2+9}) rotate(${sd*p.wa})`},v);
+      E('rect',st({x:sd>0?0:-p.wing,y:-p.tw/2,width:p.wing,height:p.tw,rx:p.tw/2}),o);
+    });
+    [-1,1].forEach(sd=>E('rect',st({x:sd*w/4-5,y:-h/2-10,width:10,height:15,rx:5,'stroke-width':3.4}),v));
+    E('rect',st({x:-w/2,y:-h/2,width:w,height:h,rx:9}),v);
+    E('path',{d:`M${-w/2+8},${-h/2+8} H${w/2-8}`,stroke:INK,'stroke-width':2.4,opacity:.3,'stroke-linecap':'round'},v);
+    return v;
+  }
+  function frontCell(g,p,k){
+    const off=(p.h+p.dH)/2,lo=frontVert(g,p,off);
+    if(p===R.t)E('rect',st({x:-8,y:p.h/2-2,width:16,height:46,rx:8}),lo);
+    const up=mv(g,0,0,k.a,'',k.k),uv=frontVert(up,p,-off);
+    if(p===R.t){E('rect',st({x:-8,y:-p.h-p.dH-26,width:16,height:26,rx:8}),up);}
+    E('rect',st({x:-p.w/2+4,y:-p.dH/2,width:p.w-8,height:p.dH,rx:4,fill:'#fff'}),g);
+    if(p===R.c){E('ellipse',st({cx:0,cy:off+2,rx:9,ry:12,fill:'#fff','stroke-width':3.4}),g);}
+    else if(p===R.t){oval(g,-15,off-8,9,12,'L',15);oval(g,15,off-8,9,12,'R',15);}
+    else{oval(g,-24,0,12,17,'L',17);oval(g,24,0,12,17,'R',17);}
+  }
+  /* ---- top view: axial rotation about the canal ---- */
+  function topCell(g,p,k){
+    const rb=p.rb,ry=p.ry,cy=30,c=mv(g,0,cy,k.a,'',k.k);
+    [-1,1].forEach(sd=>{E('path',st({d:`M${sd*rb*.6},${cy-ry*.7} C${sd*rb*1.5},${cy-ry*1.4} ${sd*rb*2.3},${cy-ry*1.35} ${sd*(rb*2.5+p.wing*.35)},${cy-ry*.9} C${sd*(rb*2.5+p.wing*.35)},${cy-ry*.4} ${sd*rb*1.9},${cy-ry*.3} ${sd*rb*1.1},${cy-ry*.05} Z`}),c);});
+    E('path',st({d:`M${-rb*.62},${cy-ry*.55} C${-rb*1.05},${cy-ry*1.5} ${-rb*.6},${cy-ry*2.2} ${-7},${cy-ry*2.6} L${-5},${cy-ry*2.6-p.sp} Q0,${cy-ry*2.6-p.sp-9} 5,${cy-ry*2.6-p.sp} L7,${cy-ry*2.6} C${rb*.6},${cy-ry*2.2} ${rb*1.05},${cy-ry*1.5} ${rb*.62},${cy-ry*.55} Z`}),c);
+    E('ellipse',st({cx:0,cy:cy,rx:rb,ry:ry}),c);
+    E('ellipse',st({cx:0,cy:cy-1,rx:rb*.66,ry:ry*.62,'stroke-width':3.4}),c);
+    if(p===R.c)[-1,1].forEach(sd=>E('circle',st({cx:sd*(rb*1.75),cy:cy-ry*.8,r:6,'stroke-width':3}),c));
+    if(p!==R.t){const t=E('text',{x:0,y:cy+(p===R.l?9:7),'text-anchor':'middle',class:'ov','font-size':p===R.l?27:22},c);t.textContent='L+R';}
+  }
+  /* ---- arrow over each movement ---- */
+  const head=(g,x,y,dx,dy)=>{const L=Math.hypot(dx,dy);dx/=L;dy/=L;const nx=-dy,ny=dx,b=[x-dx*15,y-dy*15];E('path',{d:`M${x+dx*13},${y+dy*13} L${b[0]+nx*14},${b[1]+ny*14} L${b[0]-nx*14},${b[1]-ny*14} Z`,fill:RED,stroke:INK,'stroke-width':3,'stroke-linejoin':'round'},g);};
+  function arrow(g,L,Rr){
+    const y=-92;E('path',{d:`M-86,${y+4} Q0,${y-58} 86,${y+4}`,fill:'none',stroke:INK,'stroke-width':12,'stroke-linecap':'round',opacity:.18,transform:'translate(3,5)'},g);
+    E('path',{d:`M-86,${y+4} Q0,${y-58} 86,${y+4}`,fill:'none',stroke:RED,'stroke-width':8,'stroke-linecap':'round'},g);
+    head(g,-86,y+4,-86,54);head(g,86,y+4,86,54);
+    const a=E('text',{x:-112,y:y+12,'text-anchor':'middle',class:'ab lb1','font-size':32},g);a.textContent=L;
+    const b=E('text',{x:112,y:y+12,'text-anchor':'middle',class:'ab lb2','font-size':32},g);b.textContent=Rr;
+  }
+  /* ---- small figures that bend / twist like the spine ---- */
+  function figure(g,type,k){
+    const SKIN={fill:'#f3c2a6',stroke:INK,'stroke-width':3.6,'stroke-linejoin':'round','stroke-linecap':'round'};
+    if(type==='side'){
+      E('path',{...SKIN,fill:'none',d:'M-4,58 L-8,18 M6,58 L2,18','stroke-width':11,stroke:'#f3c2a6'},g);E('path',{...SKIN,fill:'none',d:'M-4,58 L-8,18 M6,58 L2,18'},g);
+      const t=mv(g,0,18,26,'',k),
+        torso=E('rect',{...SKIN,x:-15,y:-34,width:30,height:54,rx:14},t);E('circle',{...SKIN,cx:2,cy:-50,r:13},t);E('path',{d:'M15,-52 l8,3 l-8,3',...SKIN,fill:'none','stroke-width':3},t);
+    }else if(type==='front'){
+      E('path',{fill:'none',d:'M-8,18 L-18,60 M8,18 L18,60',stroke:'#f3c2a6','stroke-width':11,'stroke-linecap':'round'},g);E('path',{...SKIN,fill:'none',d:'M-8,18 L-18,60 M8,18 L18,60'},g);
+      const t=mv(g,0,18,20,'',k);E('rect',{...SKIN,x:-21,y:-34,width:42,height:54,rx:16},t);E('circle',{...SKIN,cx:0,cy:-50,r:13},t);
+    }else{
+      E('ellipse',{...SKIN,cx:0,cy:8,rx:28,ry:18},g).setAttribute('opacity',.35);
+      const t=mv(g,0,8,32,'',k);E('ellipse',{...SKIN,cx:0,cy:8,rx:36,ry:15},t);E('circle',{...SKIN,cx:0,cy:8,r:13},t);E('path',{d:'M0,-6 l6,-9 l6,9',...SKIN,fill:'none','stroke-width':3,transform:'translate(-6,-2)'},t);
+    }
+  }
+  const cols=[{n:'Flexion/|Extension',x:300,L:'E',R:'F',type:'side',ex:'fe'},{n:'Lateral|Bending',x:580,L:'R',R:'L',type:'front',ex:'lb'},{n:'Axial|Rotation',x:860,L:'L',R:'R',type:'top',ex:'ar'}];
+  const rows=[{p:R.c,y:420},{p:R.t,y:700},{p:R.l,y:975}];
+  cols.forEach((c,ci)=>{
+    const f=E('g',{class:'cell hd','data-c':ci,style:`--c:${ci}`},svg),fg=E('g',{transform:`translate(${c.x},92) scale(.62)`},f);fg.innerHTML=humHTML(c.type,c.type==='side'?22:c.type==='front'?-16:30,ci*.5);
+    const tt=E('text',{x:c.x,y:182,'text-anchor':'middle',class:'ct','font-size':40},f);c.n.split('|').forEach((s,i)=>{const sp=E('tspan',{x:c.x,dy:i?44:0},tt);sp.textContent=s;});
+  });
+  rows.forEach((r,ri)=>{
+    const lab=E('text',{x:48,y:r.y,transform:`rotate(-90 48 ${r.y})`,'text-anchor':'middle',class:'rt','font-size':38},svg);lab.textContent=r.p.key;
+    cols.forEach((c,ci)=>{
+      const cell=E('g',{class:'cell','data-c':ci,style:`--c:${ci+ri*.5}`},svg),g=E('g',{transform:`translate(${c.x},${r.y})`},cell);
+      arrow(g,c.L,c.R);
+      const k={a:c.type==='side'?(ri===1?9:12):c.type==='front'?(ri===1?7:9):(ri===1?10:13),k:ri*.35+ci*.2};
+      (window.__vmL=window.__vmL||[]).push({l1:g.querySelector('.lb1'),l2:g.querySelector('.lb2')});
+    });
+  });
+  const css=document.createElement('style');css.textContent=HUMCSS.replace(/(^|\})\./g,'$1#vm2d .')+`
+#vm2d{position:fixed;right:1vw;top:52%;transform:translateY(-50%);width:min(56vw,80vh);z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}
+body.vm #vm2d{opacity:1}
+#vm2d .ct{font-family:var(--head);font-weight:700;fill:#161428;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+#vm2d .rt{font-family:var(--head);font-weight:700;fill:#2b2d6e;letter-spacing:.06em;paint-order:stroke;stroke:#fff;stroke-width:6px}
+#vm2d .ab{font-family:'Inter',system-ui,sans-serif;font-weight:800;fill:#161428;paint-order:stroke;stroke:#fff;stroke-width:5px}
+#vm2d .ov{font-family:'Inter',system-ui,sans-serif;font-weight:800;fill:#161428}
+#vm2d .cell{transition:opacity .45s,filter .45s}
+#vm2d.hasact .cell{opacity:.38}#vm2d.hasact .cell.act{opacity:1;filter:drop-shadow(0 8px 16px rgba(224,36,36,.26))}
+body.vm #vm2d .cell{animation:vin .9s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--c)*.16s)}
+@keyframes vin{from{opacity:0;transform:translateY(22px)}}
+body.vm #vm2d .mv{animation:vmr 3.2s ease-in-out infinite;animation-delay:calc(var(--k)*-1s)}
+body.vm #vm2d .cell.act .mv{animation-duration:2.6s}
+@keyframes vmr{0%,100%{transform:rotate(calc(var(--a)*-1))}50%{transform:rotate(var(--a))}}
+@media(max-width:700px){#vm2d{right:0;width:100vw;top:62%}}
+@media(prefers-reduced-motion:reduce){#vm2d *{animation:none!important}}`;document.head.appendChild(css);
+})();
+/* ===== SLIDE 20 in 3D: realistic vertebra pairs seated under the labelled grid ===== */
+const VM3={ready:false};
+(function(){
+  const g=new THREE.Group();g.visible=false;sc.add(g);VM3.g=g;
+  const REG=[{bw:.8,bh:.82,sp:1.7,sa:-1.72,tl:1.5,ta:.35,fw:.7},{bw:.95,bh:.98,sp:3.0,sa:-1.2,tl:2.5,ta:-.25,fw:.8},{bw:1.25,bh:1.18,sp:2.1,sa:-1.7,tl:2.7,ta:0,fw:1.1}];
+  const prof=[[0,-.5],[1.1,-.5],[1.55,-.42],[1.6,-.3],[1.38,-.08],[1.3,0],[1.38,.08],[1.6,.3],[1.55,.42],[1.1,.5],[0,.5]].map(a=>new THREE.Vector2(a[0],a[1]));
+  const GEO={body:new THREE.LatheGeometry(prof,40),arch:new THREE.TorusGeometry(1.0,.34,14,32,Math.PI),ball:new THREE.SphereGeometry(.34,14,10),disc:new THREE.CylinderGeometry(1.4,1.4,.62,36)};
+  function vert(p,bone){
+    const v=new THREE.Group(),add=(geo,x,y,z,sx,sy,sz,rx,ry,rz)=>{const m=new THREE.Mesh(geo,bone);m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);m.rotation.set(rx||0,ry||0,rz||0);v.add(m);return m;};
+    add(GEO.body,0,0,0,1.18*p.bw,p.bh,p.bw);
+    add(GEO.arch,0,.02*p.bh,-1.1*p.bw,1.05*p.bw,p.bh,.9*p.bw,-Math.PI/2,0,0);
+    const sp=new THREE.Mesh(new THREE.CylinderGeometry(.14,.32,p.sp,12),bone);sp.position.set(0,-.18*p.bh+Math.sin(p.sa+Math.PI/2)*0,-2.0*p.bw-p.sp*.28);sp.rotation.x=p.sa;v.add(sp);
+    [-1,1].forEach(sd=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.26,p.tl,10),bone);t.position.set(sd*(1.35*p.bw+p.tl*.42),.02+p.ta*.4,-1.45*p.bw);t.rotation.set(0,sd*.5,sd*Math.PI/2+sd*p.ta*.5);v.add(t);
+      add(GEO.ball,sd*.95*p.fw,.62*p.bh,-1.95*p.bw,.8,1.3,.8);add(GEO.ball,sd*1.0*p.fw,-.62*p.bh,-1.9*p.bw,.8,1.2,.8);});
+    return v;}
+  const COLS=['fe','lb','ar'],cells=[];
+  for(let ri=0;ri<3;ri++)for(let ci=0;ci<3;ci++){
+    const bone=new THREE.MeshStandardMaterial({color:0xf3c2a6,roughness:.5,metalness:.02,transparent:true,side:THREE.DoubleSide,emissive:0x000000}),
+      disc=new THREE.MeshStandardMaterial({color:0x1fa89a,roughness:.3,emissive:0x0a4a44,transparent:true,side:THREE.DoubleSide}),p=REG[ri];
+    const wob=new THREE.Group(),ori=new THREE.Group();wob.add(ori);g.add(wob);
+    ori.rotation.set(ci===2?Math.PI/2:0,ci===0?Math.PI/2:0,0);
+    const pair=new THREE.Group();ori.add(pair);
+    const off=.5*(p.bh+.3)+.3,low=vert(p,bone);low.position.y=-off-.5*p.bh+.3;pair.add(low);
+    const d=new THREE.Mesh(GEO.disc,disc);d.scale.set(1.18*p.bw,1,p.bw);pair.add(d);
+    const piv=new THREE.Group();pair.add(piv);const up=vert(p,bone);up.position.y=off+.5*p.bh-.3;piv.add(up);
+    cells.push({wob,ori,piv,bone,disc,ri,ci,amp:[.3,.24,.34][ci]*(ri===1?.8:1)});
+  }
+  VM3.cells=cells;VM3.vert=vert;VM3.GEO=GEO;VM3.REG=REG;VM3.ready=true;
+})();
+/* ===== SLIDE 21 (3D): instantaneous axes of rotation, healthy vs degenerative disc ===== */
+const IA={ready:false,dd:0};
+(function(){
+  const g=new THREE.Group();g.visible=false;sc.add(g);IA.g=g;
+  const redM=new THREE.MeshStandardMaterial({color:0xe23232,emissive:0x601010,roughness:.35,transparent:true,opacity:.92}),
+        ghM=new THREE.MeshStandardMaterial({color:0xe23232,roughness:.5,transparent:true,opacity:.28}),
+        hatchM=new THREE.MeshStandardMaterial({color:0x7a1010,roughness:.4,transparent:true,opacity:.95});
+  const views=[];
+  [0,1].forEach(vi=>{
+    const bone=new THREE.MeshStandardMaterial({color:0xf3c2a6,roughness:.5,metalness:.02,transparent:true,side:THREE.DoubleSide}),
+          disc=new THREE.MeshStandardMaterial({color:0x1fa89a,roughness:.3,emissive:0x0a4a44,transparent:true,side:THREE.DoubleSide});
+    const wob=new THREE.Group(),ori=new THREE.Group(),pair=new THREE.Group();wob.add(ori);ori.add(pair);g.add(wob);
+    ori.rotation.y=vi===0?Math.PI/2:0;
+    const p=VM3.REG[2],low=VM3.vert(p,bone),up=VM3.vert(p,bone),off=.5*(p.bh+.3)+.3;
+    low.position.y=-off-.5*p.bh+.3;pair.add(low);
+    const d=new THREE.Mesh(VM3.GEO.disc,disc);d.scale.set(1.18*p.bw,1,p.bw);pair.add(d);
+    const upG=new THREE.Group();upG.add(up);pair.add(upG);up.position.y=0;
+    /* instantaneous axis: a long rod through the centre of rotation, plus a marker and a ghost of the healthy position */
+    const ax=new THREE.Group();pair.add(ax);
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,9,18),redM),sg=new THREE.SphereGeometry(.16,14,10),c1=new THREE.Mesh(sg,redM),c2=new THREE.Mesh(sg,redM);
+    c1.position.y=4.5;c2.position.y=-4.5;rod.add(c1,c2);
+    rod.rotation.x=vi===0?0:Math.PI/2;       // flexion: rod along X; lateral bending: rod along Z
+    if(vi===0)rod.rotation.z=Math.PI/2;
+    ax.add(rod);
+    const mk=new THREE.Mesh(new THREE.SphereGeometry(.6,18,14),hatchM);mk.scale.set(1,.8,1);ax.add(mk);
+    const gh=new THREE.Mesh(new THREE.SphereGeometry(.6,18,14),ghM);gh.scale.set(1,.8,1);pair.add(gh);
+    const hot=[];for(let i=0;i<7;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),hatchM);ax.add(s);hot.push(s);}
+    views.push({wob,ori,pair,low,up,upG,d,disc,bone,ax,mk,gh,hot,off});
+  });
+  IA.views=views;IA.ready=true;
+})();
+(function(){
+  const host=document.createElement('div');host.id='iax2d';
+  const tri=(f)=>f?`<svg viewBox="0 0 170 150"><g class="ln"><path d="M34 126V14"/><path d="M48 126H146"/></g><circle cx="34" cy="126" r="12" class="ln"/><circle cx="34" cy="126" r="3" class="fl"/><text x="34" y="8" text-anchor="middle">Y</text><text x="162" y="132" text-anchor="middle">Z</text><text x="14" y="150" text-anchor="middle">X</text></svg>`
+    :`<svg viewBox="0 0 170 150"><g class="ln"><path d="M92 126V14"/><path d="M106 126H146"/></g><circle cx="92" cy="126" r="12" class="ln"/><circle cx="92" cy="126" r="3" class="fl"/><text x="92" y="8" text-anchor="middle">Y</text><text x="162" y="132" text-anchor="middle">X</text><text x="62" y="132" text-anchor="middle">Z</text></svg>`;
+  const fig=(f)=>`<svg viewBox="-50 -92 100 192" class="fg">${humHTML(f?'side':'front',f?22:-16,0)}</svg>`;
+  host.innerHTML=`<div class="v v0"><div class="tr">${tri(1)}</div><div class="cp">Flexion<small>axis along X</small></div><div class="fgw">${fig(1)}</div></div><div class="v v1"><div class="tr">${tri(0)}</div><div class="cp">Right lateral bending<small>axis along Z</small></div><div class="fgw">${fig(0)}</div></div><div class="st"></div>`;
+  document.body.appendChild(host);
+  const css=document.createElement('style');css.textContent=HUMCSS.replace(/(^|\})\./g,'$1#iax2d .')+`
+#iax2d{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}body.ia #iax2d{opacity:1}
+#iax2d .v{position:absolute;left:0;top:0;width:0;height:0}
+#iax2d .tr{position:absolute;width:min(11vw,19vh);transform:translate(-120%,-250%)}
+#iax2d .tr svg{width:100%;overflow:visible}#iax2d .ln{fill:none;stroke:#161428;stroke-width:5;stroke-linecap:round}#iax2d .fl{fill:#161428}
+#iax2d text{font:800 20px 'Inter',system-ui,sans-serif;fill:#161428;paint-order:stroke;stroke:#fff;stroke-width:4px}
+#iax2d .cp{position:absolute;transform:translate(-50%,0);top:clamp(5rem,14vh,9rem);white-space:nowrap;text-align:center;font:italic 700 clamp(1.1rem,1.9vw,1.7rem) var(--head);color:#161428;text-shadow:0 0 10px #fff}
+#iax2d .cp small{display:block;font:600 .5em 'Inter',sans-serif;font-style:normal;color:#e23232;letter-spacing:.08em;margin-top:.15rem;text-transform:uppercase}
+#iax2d .fgw{position:absolute;transform:translate(60%,-185%);width:min(6vw,12vh)}
+#iax2d .fg{width:100%;overflow:visible}#iax2d .fg *{}
+#iax2d .fg .mvx{animation:iafg 3.2s ease-in-out infinite}
+@keyframes iafg{0%,100%{transform:rotate(calc(var(--a)*-1))}50%{transform:rotate(var(--a))}}
+#iax2d .st{position:absolute;left:0;top:0;transform:translate(-50%,0);font:800 clamp(1rem,1.6vw,1.45rem) 'Inter',sans-serif;letter-spacing:.06em;color:#fff;background:var(--a);padding:.35rem 1.1rem;border-radius:99px;box-shadow:0 8px 24px -8px var(--a);white-space:nowrap;transition:background .4s}
+@media(prefers-reduced-motion:reduce){#iax2d *{animation:none!important}}`;document.head.appendChild(css);
+})();
+const IAM={ia1:{dd:0,t:'Healthy disc'},ia2:{dd:1,t:'Degenerative disc disease'},ia3:{dd:-1,t:'Healthy → degenerative: the axis shifts'}};
+function updateIA(t){
+  const on=slide===20&&IA.ready;IA.g.visible=on;if(!on)return;
+  const M=IAM[mode]||IAM.ia1,tgt=M.dd<0?.5+.5*Math.sin(t*.9):M.dd;IA.dd+=(tgt-IA.dd)*.06;const dd=IA.dd;
+  const W=innerWidth,H=innerHeight,halfH=Math.tan(cam.fov*Math.PI/360)*cam.position.z,halfW=halfH*(W/H),upx=2*halfH/H,seg=Math.min(.19*W,.4*H),sz=(seg*upx)/7.2,
+    cx=[W*(W<800?.3:.6),W*(W<800?.7:.84)],cy=H*.64,hd=document.getElementById('iax2d');
+  [0,1].forEach(i=>{hd.querySelector('.v'+i).style.transform=`translate(${cx[i]}px,${cy}px)`;});
+  {const st=hd.querySelector('.st');st.textContent=M.t;st.style.transform=`translate(${(cx[0]+cx[1])/2}px,${cy+Math.min(.27*H,seg*.95)}px) translate(-50%,0)`;}
+  IA.views.forEach((v,i)=>{
+    v.wob.position.set((cx[i]/W*2-1)*halfW,-(cy/H*2-1)*halfH,0);v.wob.scale.setScalar(sz);
+    v.wob.rotation.y=.5*Math.sin(t*.4+i*1.7);
+    const ph=Math.sin(t*1.5+i*.6),amp=i===0?.3:.24,a=amp*ph;
+    /* centre of rotation (pair space): healthy sits in the posterior disc, degenerative shifts forward and up (schematic) */
+    const c0=i===0?[0,-.2,-.45]:[.05,-.05,0],c1=i===0?[0,.7,.75]:[-.6,.5,0],c=c0.map((x,k)=>x+(c1[k]-x)*dd);
+    v.ax.position.set(c[0],c[1],c[2]);v.gh.position.set(c0[0],c0[1],c0[2]);v.gh.visible=dd>.05;v.gh.material.opacity=.3*Math.min(1,dd*2);
+    /* disc narrows with degeneration */
+    const gap=.4*dd;v.d.scale.y=1-.5*dd;v.disc.color.setRGB(.12+.42*dd,.66-.3*dd,.6-.4*dd);
+    /* rotate the upper vertebra about the axis point */
+    const up0=new THREE.Vector3(0,v.off+.5*VM3.REG[2].bh-.3-gap,0),cc=new THREE.Vector3(c[0],c[1],c[2]);
+    const q=new THREE.Quaternion().setFromAxisAngle(i===0?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1),i===0?a:a);
+    const pos=up0.clone().sub(cc).applyQuaternion(q).add(cc);v.upG.position.copy(pos);v.upG.quaternion.copy(q);
+    v.up.position.set(0,0,0);v.upG.position.copy(pos);
+    v.hot.forEach((s,k)=>{s.position.set((Math.sin(k*2.3+t)*.5),(Math.cos(k*1.7+t*.8)*.3),(Math.sin(k*3.1)*.4));s.visible=dd>.4;s.scale.setScalar(.7+dd*.8);});
+  });
+}
+const _vmv=new THREE.Vector3();
+function updateVM(t){
+  const on=slide===19&&VM3.ready,sv=document.querySelector('#vm2d svg');VM3.g.visible=on;if(!on||!sv)return;
+  const r=sv.getBoundingClientRect();if(!r.width)return;
+  const W=innerWidth,H=innerHeight,halfH=Math.tan(cam.fov*Math.PI/360)*cam.position.z,halfW=halfH*(W/H),k=r.width/1000,upx=2*halfH/H,sz=(150*k*upx)/5.0;
+  const CX=[300,580,860],RY=[420,700,975],ai=['rg1','rg2','rg3'].indexOf(mode);
+  VM3.cells.forEach(c=>{
+    const px=r.left+CX[c.ci]*k,py=r.top+(RY[c.ri]+12)*k;
+    c.wob.position.set((px/W*2-1)*halfW,-(py/H*2-1)*halfH,0);c.wob.scale.setScalar(sz);
+    const ph=Math.sin(t*1.96+c.ri*.35+c.ci*.2),act=ai<0||c.ci===ai;
+    c.wob.rotation.y=.42*Math.sin(t*.5+c.ri*.8+c.ci*1.3);
+    c.piv.rotation.set(0,0,0);
+    if(c.ci===0)c.piv.rotation.x=c.amp*ph;else if(c.ci===1)c.piv.rotation.z=c.amp*ph;else c.piv.rotation.y=c.amp*ph;
+    const o=act?1:.3;c.bone.opacity+=(o-c.bone.opacity)*.12;c.disc.opacity=c.bone.opacity;
+    c.bone.emissive.setRGB(act&&ai>=0?.16:0,act&&ai>=0?.05:0,0);
+    const L=VM3.L&&VM3.L[c.ri*3+c.ci];if(L){const a=c.ci===1?-ph:ph;
+      /* the bright end label follows the direction the vertebra is moving */
+      const lb=c.ci===0?[ -ph, ph]:c.ci===1?[ph,-ph]:[-ph,ph];
+      L.l1.style.opacity=.3+.7*Math.max(0,lb[0]);L.l2.style.opacity=.3+.7*Math.max(0,lb[1]);}
+  });
+}
+/* ===== SLIDE 13: osteokinematic axes ===== */
+function buildAxes(fx){
+  const g=new THREE.Group();g.visible=false;g.scale.setScalar(0);sc.add(g);
+  const bone=new THREE.MeshStandardMaterial({color:0xf3c2a6,roughness:.5,metalness:.02,side:THREE.DoubleSide}),discM=new THREE.MeshStandardMaterial({color:0x1fa89a,roughness:.3,emissive:0x0a4a44,side:THREE.DoubleSide});
+  const ink=0x2b2d6e;
+  function vert(){const v=new THREE.Group(),add=(geo,x,y,z,sx,sy,sz,rx,ry,rz)=>{const m=new THREE.Mesh(geo,bone);m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);m.rotation.set(rx||0,ry||0,rz||0);v.add(m);return m;};
+    const prof=[[0,-.5],[1.1,-.5],[1.55,-.42],[1.6,-.3],[1.38,-.08],[1.3,0],[1.38,.08],[1.6,.3],[1.55,.42],[1.1,.5],[0,.5]].map(a=>new THREE.Vector2(a[0],a[1]));
+    add(new THREE.LatheGeometry(prof,40),0,0,0,1.18,1,1);                       /* body */
+    add(new THREE.TorusGeometry(1.0,.34,14,32,Math.PI),0,.02,-1.1,1.05,1,.9,-Math.PI/2,0,0);   /* neural arch */
+    add(new THREE.CylinderGeometry(.14,.32,2.1,12),0,-.18,-2.55,1,1,1,-1.78,0,0);               /* spinous process */
+    [-1,1].forEach(sd=>{add(new THREE.CylinderGeometry(.12,.26,2.0,10),sd*1.9,.02,-1.45,1,1,1,0,0,sd*Math.PI/2).rotation.y=sd*.5;
+      add(new THREE.SphereGeometry(.34,14,10),sd*.95,.62,-1.95,.8,1.3,.8);add(new THREE.SphereGeometry(.3,14,10),sd*1.0,-.62,-1.9,.8,1.2,.8);});
+    return v;}
+  const low=vert();low.position.y=-1.5;g.add(low);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.62,32),discM);disc.scale.set(1.18,1,1);g.add(disc);
+  const piv=new THREE.Group();g.add(piv);const up=vert();up.position.y=1.5;piv.add(up);
+  /* axes */
+  const rodM=[0,1,2].map(()=>new THREE.MeshStandardMaterial({color:ink,roughness:.4,metalness:.3,transparent:true,emissive:0x000000}));
+  const rod=(m,len,ax)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,len,14),m);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;g.add(o);return o;};
+  rod(rodM[0],12,'y');rod(rodM[1],12,'z');rod(rodM[2],12,'x');
+  /* curved rotation arrows, one per axis */
+  function arrow(m){const w=new THREE.Group(),s=new THREE.Group();w.add(s);
+    const R=2.7,th=Math.PI*1.4,tb=th-.42,N=44,sh=new THREE.Shape(),hw=a=>.1+.24*a/tb,P=(a,rr)=>[rr*Math.cos(a),rr*Math.sin(a)];
+    let q=P(0,R-hw(0));sh.moveTo(q[0],q[1]);
+    for(let i=0;i<=N;i++){const a=tb*i/N;q=P(a,R+hw(a));sh.lineTo(q[0],q[1]);}
+    q=P(tb,R+.78);sh.lineTo(q[0],q[1]);q=P(th+.12,R);sh.lineTo(q[0],q[1]);q=P(tb,R-.78);sh.lineTo(q[0],q[1]);
+    for(let i=N;i>=0;i--){const a=tb*i/N;q=P(a,R-hw(a));sh.lineTo(q[0],q[1]);}
+    const g2=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelThickness:.05,bevelSize:.04,bevelSegments:2,curveSegments:8});g2.translate(0,0,-.08);
+    s.add(new THREE.Mesh(g2,m));return {w,s};}
+  const aM=[0,1,2].map(()=>new THREE.MeshStandardMaterial({color:0xe02424,roughness:.35,metalness:.15,transparent:true,emissive:0x3a0000,side:THREE.DoubleSide}));
+  const A=aM.map(m=>arrow(m));
+  A[0].w.rotation.x=-Math.PI/2;A[0].w.position.y=4.1;                 /* about vertical (y) */
+  A[1].w.position.z=4.1;                                              /* about AP (z) */
+  A[2].w.rotation.y=Math.PI/2;A[2].w.position.x=4.1;                  /* about ML (x) */
+  A.forEach(a=>g.add(a.w));
+  /* straight double-headed ribbon arrows = translations (slide 14) */
+  function dArrow(m){const L=4.6,hl=1.25,hw=.72,sw=.2,sh=new THREE.Shape();
+    [[-L,0],[-L+hl,hw],[-L+hl,sw],[L-hl,sw],[L-hl,hw],[L,0],[L-hl,-hw],[L-hl,-sw],[-L+hl,-sw],[-L+hl,-hw]].forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
+    const g2=new THREE.ExtrudeGeometry(sh,{depth:.26,bevelEnabled:true,bevelThickness:.05,bevelSize:.04,bevelSegments:2});g2.translate(0,0,-.13);return new THREE.Mesh(g2,m);}
+  const tM=[0,1,2].map(()=>new THREE.MeshStandardMaterial({color:0x2b2d6e,roughness:.4,metalness:.25,transparent:true,emissive:0x0a0b2a,side:THREE.DoubleSide}));
+  const TW=[new THREE.Group(),new THREE.Group(),new THREE.Group()],TA=tM.map(m=>dArrow(m));
+  TW[0].add(TA[0]);TW[0].rotation.y=Math.PI/2;                       /* AP translation (z) */
+  TW[1].add(TA[1]);                                                  /* lateral translation (x) */
+  TW[2].add(TA[2]);TW[2].rotation.z=Math.PI/2;                       /* vertical translation (y) */
+  TW.forEach(t=>{t.visible=false;g.add(t);});
+  function mkLab(){const d=document.createElement('div');d.className='axl2';['Lateral Bend','Flexion/Extension','Axial Rotation','Lateral Translation','Anterior Posterior Translation','Vertical Translation',fx+' DOF'].forEach((t,i)=>{const e=document.createElement('span');e.textContent=t;if(i===6)e.className='cap';d.appendChild(e);});document.body.appendChild(d);return d;}
+  const wt=[0,0,0],tw=[0,0,0],M=['axial','lateral','flexext'],D=['dof3','dof4','dof5','dof6'],lab=fx?mkLab():document.getElementById('axl'),LE=[...lab.children],_v=new THREE.Vector3(),rodsG=g.children.filter(o=>o.geometry&&o.geometry.type==='CylinderGeometry'&&o.material&&rodM.includes(o.material));
+  const LP13=[[0,6.9,0,0],[0,-6.7,0,1],[-6.6,0,0,2],[0,0,-6.6,3],[0,.9,5.0,4],[5.2,-.8,0,5]],
+        LP14=[[0,1.6,5.2,6,0],[5.7,1.8,0,7,0],[0,6.2,0,8,0],[-5.9,-.7,0,9,1],[0,-.7,-5.9,10,1],[0,-6.2,0,11,1]];  /* [x,y,z,labelIdx,transIdx(1/0 tag)] */
+  const TIDX=[[],[],[],[1],[0],[2]];   /* label 9 -> lateral(1), 10 -> AP(0), 11 -> vertical(2) */
+  function update(t,dt,mode,sl){
+    const k=Math.sin(t*1.35);
+    if(sl===12){const act=M.indexOf(mode);
+      rodsG.forEach(o=>o.visible=true);TW.forEach(o=>o.visible=false);
+      for(let i=0;i<3;i++){wt[i]+=((i===act?1:0)-wt[i])*.06;
+        rodM[i].emissive.setHex(i===act?0x1f2b6e:0);aM[i].emissive.setHex(i===act?0x8a1010:0x3a0000);
+        const op=.45+.55*wt[i];rodM[i].opacity=op;aM[i].opacity=op;
+        A[i].s.rotation.z-=dt*(.35+2.2*wt[i]);}
+      piv.position.set(0,0,0);piv.rotation.order='YXZ';piv.rotation.set(wt[2]*.3*k,wt[0]*.42*k,wt[1]*.3*k);
+      disc.scale.set(1.18,1+.08*Math.abs(k)*(wt[0]+wt[1]+wt[2]),1);
+    }else{const n=fx||(D.indexOf(mode)+3||3);
+      rodsG.forEach(o=>o.visible=false);
+      for(let i=0;i<3;i++){aM[i].opacity=1;aM[i].emissive.setHex(0x5a0808);A[i].s.rotation.z-=dt*1.6;wt[i]=1;}
+      const want=[n>=4?1:0,n>=5?1:0,n>=6?1:0];
+      for(let i=0;i<3;i++){tw[i]+=(want[i]-tw[i])*.07;TW[i].visible=tw[i]>.02;TW[i].scale.setScalar(Math.max(.001,tw[i]));tM[i].opacity=tw[i];}
+      piv.rotation.order='YXZ';piv.rotation.set(.22*Math.sin(t*1.5+2),.36*Math.sin(t*1.1+1),.24*Math.sin(t*1.3));
+      piv.position.set(tw[1]*.75*Math.sin(t*1.2+.5),tw[2]*.5*Math.sin(t*1.4),tw[0]*.8*Math.sin(t*1.0));
+      disc.scale.set(1.18,1+.1*Math.abs(k),1);}
+  }
+  function place(vis,op,W,H,sl){const lp=sl===12?LP13:LP14;
+    LE.forEach(e=>{e.style.opacity=0;});
+    lp.forEach(l=>{const e=LE[fx?l[3]-6:l[3]];_v.set(l[0],l[1],l[2]);g.localToWorld(_v);_v.project(cam);e.style.transform=`translate(-50%,-50%) translate(${(_v.x*.5+.5)*W}px,${(-_v.y*.5+.5)*H}px)`;
+      let o=vis?op:0;if(sl===13&&l[4]===1)o*=tw[TIDX[l[3]-6][0]];e.style.opacity=o;
+      if(sl===12){const on=(l[3]<2?0:l[3]<4?(l[3]===2?2:1):(l[3]===4?1:2));e.classList.toggle('on',vis&&on===M.indexOf(mode));}else e.classList.toggle('on',false);});
+    if(fx){const e=LE[6];_v.set(0,-7.6,0);g.localToWorld(_v);_v.project(cam);e.style.transform=`translate(-50%,-50%) translate(${(_v.x*.5+.5)*W}px,${(-_v.y*.5+.5)*H}px)`;e.style.opacity=vis?op:0;}}
+  return {g,update,place};}
+/* ===== SLIDE 17 (3D): column, centroid curve and line of gravity ===== */
+const SPC={cervical:0xe8d800,thoracic:0x14b8e0,lumbar:0x78d400,sacrum:0xf08a00};
+const spSt=()=>slide===16?(parseInt(String(mode).slice(2))||1):0;
+let sp16P=0,sp16T=0,sp16L=0;
+const spx=new THREE.Group();root.add(spx);
+const mkM=(c,e)=>new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:.4,transparent:true,depthTest:false});
+const spInk=mkM(0x111111),spRed=mkM(0xe23232,0x601010),spGold=mkM(0xffb300,0x805800);
+const cDots=[],cSegs=[];
+for(let k=0;k<17;k++){const d=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10),spInk);d.renderOrder=9;spx.add(d);cDots.push(d);
+  if(k<16){const sg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,8),spInk);sg.renderOrder=9;spx.add(sg);cSegs.push(sg);}}
+const plumb=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,8),spRed),sbead=new THREE.Mesh(new THREE.SphereGeometry(.26,16,12),spGold),gauge=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,8),spRed),
+  rg1=new THREE.Mesh(new THREE.TorusGeometry(1.15,.05,8,40),spGold),rg2=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,8,40),spGold);
+[plumb,sbead,gauge,rg1,rg2].forEach(o=>{o.renderOrder=9;spx.add(o);});rg1.rotation.x=rg2.rotation.x=Math.PI/2;
+const splEl=document.createElement('div');splEl.id='spl';
+[['Skin Profile',1],['T1',3],['L5',3],['Vertebral|Centroid Curve',4],['Line of gravity',5]].forEach(a=>{const e=document.createElement('span');e.innerHTML=a[0].replace('|','<br>');e.dataset.st=a[1];if(a[1]===5)e.className='red';splEl.appendChild(e);});
+document.body.appendChild(splEl);
+const _w=new THREE.Vector3(),_b=new THREE.Vector3(),_u=new THREE.Vector3(0,1,0);
+function segTo(m,A,B){m.position.copy(A).add(B).multiplyScalar(.5);const d=_b.copy(B).sub(A),L=d.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(_u,d.normalize());}
+function updateSP(t){
+  const st=spSt(),on=slide===16&&P.length>=24;spx.visible=on;splEl.classList.toggle('show',on);
+  if(!on){sp16L=0;return;}
+  if(st>=2&&sp16L<2)sp16T=t;sp16L=st;sp16P=st>=2?Math.min(26,(t-sp16T)*9):0;
+  if(st>=4&&!spx.userData.c4)spx.userData.c4=t;if(st<4)spx.userData.c4=0;
+  const c4=spx.userData.c4?(t-spx.userData.c4)*7:0,A=P[7],Z=P[23];
+  rg1.visible=rg2.visible=st>=3;rg1.position.copy(A);rg2.position.copy(Z);
+  for(let k=0;k<17;k++){const p=P[7+k];cDots[k].visible=st>=4&&k<c4;cDots[k].position.copy(p);if(k<16){cSegs[k].visible=st>=4&&k+1<c4;segTo(cSegs[k],p,P[8+k]);}}
+  plumb.visible=st>=5;if(st>=5){const top=A.y+.8,bot=-6.6;plumb.position.set(A.x,(top+bot)/2,A.z);plumb.scale.set(1,top-bot,1);}
+  const run=st>=4&&c4>17;sbead.visible=run;gauge.visible=false;
+  if(run){const q=((t*.16)%2),f=(q<1?q:2-q),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,ix=e*16,i0=Math.min(15,Math.floor(ix)),fr=ix-i0;
+    sbead.position.copy(P[7+i0]).lerp(P[8+i0],fr);
+    if(st>=5){const by=sbead.position.y,bz=sbead.position.z,dz=bz-A.z;gauge.visible=true;gauge.position.set(A.x,by,A.z+dz/2);gauge.scale.set(1,Math.max(.001,Math.abs(dz)),1);gauge.rotation.set(Math.PI/2,0,0);}}
+  root.updateMatrixWorld(true);
+  [...splEl.children].forEach((e,i)=>{const v=_w;
+    if(i===0)v.set(P[17].x,P[17].y,P[17].z-2.7);else if(i===1)v.copy(P[7]);else if(i===2)v.copy(P[23]);else if(i===3)v.copy(P[13]);else v.set(A.x,-6.3,A.z);
+    root.localToWorld(v);v.project(cam);
+    e.style.transform=`translate(calc(${(v.x*.5+.5)*innerWidth}px - 100% - 6px),calc(${(-v.y*.5+.5)*innerHeight}px - 50%))`;e.style.opacity=st>=+e.dataset.st?1:0;});
+}
+/* ===== SLIDE 18 (3D): pelvic tilt and sacral angle ===== */
+let ptTilt=0,ptA=30,ptArc=-1;
+const ptx=new THREE.Group();root.add(ptx);
+const ptInk=mkM(0x111111),ptRed=mkM(0xe23232,0x601010);
+const ptRef=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,8),ptInk),ptPlG=new THREE.Group(),ptPl=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,1,8),ptRed),ptArcG=new THREE.Group();
+ptRef.rotation.x=Math.PI/2;ptRef.scale.y=5;ptPl.rotation.x=Math.PI/2;ptPl.scale.y=5;ptPlG.add(ptPl);ptArcG.rotation.y=-Math.PI/2;
+let ptArcM=new THREE.Mesh(new THREE.TorusGeometry(1.7,.045,6,24,.5),ptRed);ptArcG.add(ptArcM);
+[ptRef,ptPl,ptArcM].forEach(o=>o.renderOrder=9);ptx.add(ptRef,ptPlG,ptArcG);
+function ptArrow(sign){const g=new THREE.Group(),inner=new THREE.Group(),th=Math.PI*1.05,R=1.5;g.add(inner);g.rotation.y=-Math.PI/2;g.scale.x=sign;
+  const a=new THREE.Mesh(new THREE.TorusGeometry(R,.12,10,36,th),ptRed),h=new THREE.Mesh(new THREE.ConeGeometry(.34,.7,16),ptRed);h.position.set(R*Math.cos(th),R*Math.sin(th),0);h.rotation.z=th;a.renderOrder=h.renderOrder=9;inner.add(a,h);g.userData.inner=inner;ptx.add(g);return g;}
+const ptAE=ptArrow(-1),ptAG=ptArrow(1);
+const ptEl=document.createElement('div');ptEl.id='ptl';ptEl.innerHTML='<b class="pl">F</b><span class="pa"></span>';document.body.appendChild(ptEl);
+const PTM={pt1:{L:'E',T:'< 30°',tilt:-.3,al:18,ln:-.11},pt2:{L:'F',T:'30°',tilt:0,al:30,ln:0},pt3:{L:'G',T:'> 30°',tilt:.32,al:42,ln:.14}};
+let ptX=false;
+function ptXray(on){if(on===ptX)return;ptX=on;const mats=[boneM,discMat];V.forEach(g=>{mats.push(g.userData.mat);g.traverse(o=>{if(o.isMesh)o.renderOrder=on?6:0;});});D.forEach(d=>{if(d)d.renderOrder=on?6:0;});[scL,scR,hpL,hpR,...ribs].forEach(o=>o.renderOrder=on?6:0);mats.forEach(m=>m.depthTest=!on);}
+function updatePT(t){
+  const on=slide===17&&P.length>=25,M=PTM[mode]||PTM.pt2;ptx.visible=on;ptEl.classList.toggle('show',on);
+  if(!on){if(slide===18)return;ptTilt+=(0-ptTilt)*.2;lean+=(0-lean)*.2;if(Math.abs(lean)<.002){lean=0;ptXray(false);}return;}
+  ptXray(true);lean+=(M.ln-lean)*.04;
+  ptTilt+=(M.tilt-ptTilt)*.05;ptA+=(M.al-ptA)*.05;
+  V[24].rotation.x=ptTilt;V[23].rotation.x=lean+ptTilt*.55;hpL.rotation.x=hpR.rotation.x=ptTilt;
+  const S=_w.set((P[23].x+P[24].x)/2,(P[23].y+P[24].y)/2-.1,(P[23].z+P[24].z)/2+.3);
+  ptRef.position.copy(S);ptPlG.position.copy(S);ptArcG.position.copy(S);ptPlG.rotation.x=-ptA*Math.PI/180;
+  if(Math.abs(ptArc-ptA)>.15){ptArc=ptA;ptArcG.remove(ptArcM);if(ptArcM.geometry&&ptArcM.geometry.dispose)ptArcM.geometry.dispose();ptArcM=new THREE.Mesh(new THREE.TorusGeometry(1.7,.045,6,24,Math.max(.05,ptA*Math.PI/180)),ptRed);ptArcM.renderOrder=9;ptArcG.add(ptArcM);}
+  const sy=S.y,sz=S.z,sx=S.x;
+  ptAE.visible=mode==='pt1';ptAG.visible=mode==='pt3';
+  ptAE.position.set(sx,sy+1.7,sz-3.2);ptAG.position.set(sx,sy+1.7,sz+3.2);
+  ptAE.userData.inner.rotation.z=.3*Math.sin(t*3);ptAG.userData.inner.rotation.z=.3*Math.sin(t*3);
+  root.updateMatrixWorld(true);_b.set(sx,sy+.6,sz+3.4);root.localToWorld(_b);_b.project(cam);
+  const pa=ptEl.querySelector('.pa'),pl=ptEl.querySelector('.pl');pl.textContent=M.L;
+  pa.innerHTML=M.T+'<small>α = '+Math.round(ptA)+'°</small>';
+  pa.style.transform=`translate(${(_b.x*.5+.5)*innerWidth+12}px,calc(${(-_b.y*.5+.5)*innerHeight}px - 50%))`;
+}
+let kundS=0,axS=0,axDS=0,axT=0,lastDofMode='',lastMi=null,lastCb=null,lastVm='',lastSp=null;const AXS=AXR();const AXD=[];
+let cgA=0,kwA=0,spA=0,blA=0,hnA=0;
+const bellyMat=new THREE.MeshBasicMaterial({color:0xff9a6b,transparent:true,opacity:0,depthWrite:false}),belly=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),bellyMat);belly.visible=false;root.add(belly);
+let headB=null,headQ0=null,spineB=null,spineQ0=null;const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_pq=new THREE.Quaternion(),_R=new THREE.Quaternion(),_ax=new THREE.Vector3(1,0,0),_v=new THREE.Vector3(),_v2=new THREE.Vector3();
+function bendSpine(a){
+  if(!spineB)return;spineB.quaternion.copy(spineQ0);if(Math.abs(a)<.002)return;
+  _m.copy(bodyG.matrixWorld).invert().multiply(spineB.parent.matrixWorld).decompose(_v,_pq,_v2);
+  _R.setFromAxisAngle(_ax,a);spineB.quaternion.copy(_pq).invert().multiply(_R).multiply(_pq).multiply(spineQ0);
+}
+function nodHead(a){
+  if(!headB)return;headB.quaternion.copy(headQ0);if(Math.abs(a)<.002)return;
+  _m.copy(bodyG.matrixWorld).invert().multiply(headB.parent.matrixWorld).decompose(_v,_pq,_v2);
+  _R.setFromAxisAngle(_ax,a);
+  headB.quaternion.copy(_pq).invert().multiply(_R).multiply(_pq).multiply(headQ0);
+}
+const glow=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:0,depthWrite:false}));root.add(glow);const glow2=new THREE.Mesh(glow.geometry,new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:0,depthWrite:false}));root.add(glow2);
+const cord=[];for(let i=0;i<N;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),cordMat);root.add(c);cord.push(c);}
+
+/* ===== REALISTIC FEMALE MODEL =====
+   Loaded in your browser at start-up. The first URL is your own file (drop a .glb at models/female.glb).
+   If nothing loads, the built-in figure stays. */
+const MODEL_URLS=['models/female.glb','https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@main/avatars/brunette-t.glb','https://raw.githubusercontent.com/met4citizen/TalkingHead/main/avatars/brunette-t.glb'];
+const FIT={c:2.15,h:2.35};            // spine centre / half-length in body space (updated from the model's bones)
+const figMats=[];let figure=null;
+root.renderOrder=1;                   // spine always draws over the body
+const mst=document.getElementById('mstat');
+const say=(m,ms)=>{if(!mst)return;mst.textContent=m;mst.style.opacity=m?1:0;if(ms)setTimeout(()=>{mst.style.opacity=0;},ms);};
+function makeFigMat(){
+  const m=new THREE.MeshStandardMaterial({color:0xe0b095,roughness:.7,metalness:0,emissive:0x3a1c12,transparent:true,opacity:0,depthWrite:false,skinning:true});   // skinning:true is required by three.js r128 for rigged models
+  m.onBeforeCompile=s=>{                // soft violet rim glow, like the medical-render look
+    s.uniforms.uRimC={value:new THREE.Color(0x8c8ce0)};
+    s.fragmentShader=s.fragmentShader.replace('void main() {','uniform vec3 uRimC;\nvoid main() {')
+      .replace('#include <dithering_fragment>','float rf=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.2);gl_FragColor.rgb=mix(gl_FragColor.rgb,uRimC,rf*.8);gl_FragColor.a=clamp(gl_FragColor.a*(1.+rf*.9),0.,1.);\n#include <dithering_fragment>');
+  };
+  figMats.push(m);return m;
+}
+function useFigure(model){
+  const mat=makeFigMat(),HIDE=/lash|hair|brow|cornea|tear|occlusion|teeth|tongue|glass/i;let shown=0;
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    o.frustumCulled=false;o.renderOrder=-1;
+    const ms=[].concat(o.material);
+    if(ms.some(m=>m&&(m.alphaMap||m.alphaTest>0||HIDE.test(m.name||'')))||HIDE.test(o.name||'')){o.visible=false;return;}
+    o.material=Array.isArray(o.material)?o.material.map(()=>mat):mat;shown++;
+  });
+  if(!shown)throw new Error('no visible meshes');
+  model.updateMatrixWorld(true);
+  const B=re=>{let r=null;model.traverse(o=>{if(!r&&o.isBone&&re.test(o.name))r=o;});return r;};
+  const P=b=>b?new THREE.Vector3().setFromMatrixPosition(b.matrixWorld):null;
+  const bn={hips:B(/Hips$/i),spine:B(/Spine$/i),spine1:B(/Spine1$/i),head:B(/Head$/i),lArm:B(/LeftArm$/i),rArm:B(/RightArm$/i),lHand:B(/LeftHand$/i),rHand:B(/RightHand$/i),lFoot:B(/LeftFoot$/i),lToe:B(/LeftToeBase$/i),lLeg:B(/LeftUpLeg$/i),rLeg:B(/RightUpLeg$/i),lFore:B(/LeftForeArm$/i),rFore:B(/RightForeArm$/i),lKnee:B(/LeftLeg$/i),rKnee:B(/RightLeg$/i)};
+
+  /* lower the arms from a T-pose to about 41 degrees from the body, like the reference figure */
+  const armAng=(a,hd)=>{const p=P(a),q=P(hd);return Math.atan2(Math.abs(q.x-p.x),-(q.y-p.y))*180/Math.PI;};
+  const swing=(arm,hand,target)=>{
+    if(!arm||!hand||!arm.parent)return;
+    const d=(target-armAng(arm,hand))*Math.PI/180;if(Math.abs(d)<.02)return;
+    const ax=new THREE.Vector3(0,0,1),pq=new THREE.Quaternion(),bq=new THREE.Quaternion(),saved=arm.quaternion.clone();
+    const apply=a=>{arm.parent.getWorldQuaternion(pq);arm.getWorldQuaternion(bq);
+      const nq=new THREE.Quaternion().setFromAxisAngle(ax,a).multiply(bq);
+      arm.quaternion.copy(pq.clone().invert().multiply(nq));arm.updateWorldMatrix(false,true);};
+    let best=null;
+    [d,-d].forEach(a=>{apply(a);const e=Math.abs(armAng(arm,hand)-target);if(!best||e<best.e)best={a,e};arm.quaternion.copy(saved);arm.updateWorldMatrix(false,true);});
+    apply(best.a);
+  };
+  swing(bn.lArm,bn.lHand,41);swing(bn.rArm,bn.rHand,41);
+  model.updateMatrixWorld(true);
+
+  /* exact size from the skinned vertices (each vertex must be loaded before the skeleton is applied to it) */
+  const measure=step=>{
+    const bx=new THREE.Box3(),v=new THREE.Vector3();
+    model.traverse(o=>{
+      if(!o.isMesh||!o.visible)return;
+      const pos=o.geometry.attributes.position,bt=o.boneTransform||o.applyBoneTransform;
+      if(o.isSkinnedMesh&&bt)o.skeleton.update();
+      for(let i=0;i<pos.count;i+=step){
+        v.fromBufferAttribute(pos,i);
+        if(o.isSkinnedMesh&&bt)bt.call(o,i,v);
+        v.applyMatrix4(o.matrixWorld);bx.expandByPoint(v);
+      }
+    });
+    return bx;
+  };
+  const box=measure(3),H=box.max.y-box.min.y;
+  if(!(H>.01&&isFinite(H)))throw new Error('bad model height '+H);
+  const k=13.6/H;
+  const Q={};Object.keys(bn).forEach(n=>{Q[n]=P(bn[n]);});   // bone positions in model space, read once before scaling
+
+  /* face the camera (+z) and place feet at the same height as the built-in body */
+  const toe=Q.lToe,foot=Q.lFoot,sx=(toe&&foot&&toe.z-foot.z<0)?-1:1;
+  const hip=Q.hips||new THREE.Vector3((box.min.x+box.max.x)/2,box.min.y+H*.53,0);
+  const sp=Q.spine1||Q.spine||new THREE.Vector3(hip.x,hip.y+H*.1,hip.z);
+  const head=Q.head||new THREE.Vector3(hip.x,box.min.y+H*.875,hip.z);
+  model.scale.setScalar(k);model.rotation.y=sx<0?Math.PI:0;
+  model.position.set(-sx*hip.x*k,-7.4-box.min.y*k,.05-sx*sp.z*k);
+  model.updateMatrixWorld(true);
+  const b2=measure(7),hh=b2.max.y-b2.min.y,cx=(b2.min.x+b2.max.x)/2;
+  if(!(Math.abs(b2.min.y+7.4)<.6&&Math.abs(hh-13.6)<1.5&&Math.abs(cx)<3.5))throw new Error('fit check failed: height '+hh.toFixed(2)+', feet '+b2.min.y.toFixed(2)+', centre x '+cx.toFixed(2));
+  const yb=p=>p.y*k+model.position.y,yHead=yb(head),yHips=yb(hip);
+
+  /* fit the spine between the skull base and the pelvis */
+  const yTop=yHead-.3,c=(yTop+yHips)/2,h2=(yTop-yHips)/2+.1;   // C1 sits a little below the head bone
+  if(h2>1&&h2<3.6&&c>0&&c<4.5){FIT.c=c;FIT.h=h2;}
+
+  /* put the guide lines where this body's shoulders, waist and hips are */
+  if(Q.lArm&&Q.rArm){postBars[1].position.y=(yb(Q.lArm)+yb(Q.rArm))/2;postBars[1].scale.x=(Math.abs(Q.lArm.x-Q.rArm.x)*k+.6)/3.2;}
+  postBars[2].position.y=yHips;
+  if(Q.lLeg&&Q.rLeg)postBars[2].scale.x=(Math.abs(Q.lLeg.x-Q.rLeg.x)*k+1.2)/3;
+  if(Q.spine)waistBar.position.y=yb(Q.spine);
+
+  try{SIT=null;legB=null;if(Q.lLeg&&Q.lKnee&&Q.lFoot&&bn.rLeg&&bn.rKnee){const th=Q.lLeg.distanceTo(Q.lKnee)*k,sh=Q.lKnee.distanceTo(Q.lFoot)*k,hy=yb(Q.lLeg),dr=hy-(-7.4+(yb(Q.lFoot)+7.4)+sh);
+    if(th>1&&th<5.5&&sh>1&&sh<5.5&&dr>1&&dr<6){SIT={thigh:th,shin:sh,drop:dr,hy,hz:.05-sx*sp.z*k+sx*Q.lLeg.z*k};legB={u:[bn.lLeg,bn.rLeg],kn:[bn.lKnee,bn.rKnee],q:[bn.lLeg,bn.rLeg,bn.lKnee,bn.rKnee].map(b=>b.quaternion.clone())};}}}catch(e){console.warn('sit setup skipped',e);}
+    try{armB=null;if(bn.lArm&&bn.rArm&&bn.lFore&&bn.rFore&&bn.lHand&&bn.rHand)armB={u:[bn.lArm,bn.rArm],f:[bn.lFore,bn.rFore],h:[bn.lHand,bn.rHand],q:[bn.lArm,bn.rArm,bn.lFore,bn.rFore].map(b=>b.quaternion.clone())};}catch(e){armB=null;}
+  bodyG.add(model);figure=model;procG.visible=false;
+  try{calibSpine(model);}catch(e){console.warn('spine depth calibration skipped',e);}
+  try{addFace(model,bn.head,box.max.y*k+model.position.y);}catch(e){console.warn('face skipped',e);}
+  headB=bn.head||null;headQ0=headB?headB.quaternion.clone():null;spineB=bn.spine||null;spineQ0=spineB?spineB.quaternion.clone():null;
+}
+
+/* ===== face: eyes, brows, nose, lips - placed on the head surface and carried by the head bone ===== */
+
+/* ===== SLIDE 19 (3D): standing vs sitting posture ===== */
+let SIT=null,legB=null,armB=null,sitBase=0,sitAct=0,sitTilt=0;
+const SITM={sit1:{L:'Standing',T:'Relaxed upright stance',tilt:0,ln:0,hd:.1},sit2:{L:'Slouched sitting',T:'Pelvis tilted backward · flat lumbar curve',tilt:-.36,ln:-.17,hd:.62},sit3:{L:'Upright sitting',T:'Pelvis tilted forward · lumbar lordosis restored',tilt:.3,ln:.04,hd:.1}};
+function rotBone(b,q0,a){
+  b.quaternion.copy(q0);if(Math.abs(a)<.002)return;
+  _m.copy(bodyG.matrixWorld).invert().multiply(b.parent.matrixWorld).decompose(_v,_pq,_v2);
+  _R.setFromAxisAngle(_ax,a);b.quaternion.copy(_pq).invert().multiply(_R).multiply(_pq).multiply(q0);
+}
+const _ap=new THREE.Vector3(),_ac=new THREE.Vector3(),_aq=new THREE.Quaternion(),_ai=new THREE.Matrix4(),_at=new THREE.Vector3();
+function aimBone(b,q0,child,dx,dy,dz,a){
+  b.quaternion.copy(q0);if(a<.002)return;b.updateMatrixWorld(true);
+  _ai.copy(bodyG.matrixWorld).invert();_ap.setFromMatrixPosition(b.matrixWorld).applyMatrix4(_ai);_ac.setFromMatrixPosition(child.matrixWorld).applyMatrix4(_ai).sub(_ap).normalize();
+  const out=_ap.x>=0?1:-1;_at.set(out*dx,dy,dz).normalize();
+  _aq.setFromUnitVectors(_ac,_at);_R.set(0,0,0,1).slerp(_aq,a);
+  _m.copy(_ai).multiply(b.parent.matrixWorld).decompose(_v,_pq,_v2);
+  b.quaternion.copy(_pq).invert().multiply(_R).multiply(_pq).multiply(q0);
+}
+function handsOnLap(a){
+  if(!armB)return;
+  armB.u.forEach((b,i)=>aimBone(b,armB.q[i],armB.f[i],.3-.16*a,-1+.07*a,.03+.27*a,1));bodyG.updateMatrixWorld(true);
+  armB.f.forEach((b,i)=>aimBone(b,armB.q[2+i],armB.h[i],.12-.02*a,-1+.6*a,.12+.79*a,1));
+}
+function legsSit(){
+  const a=SIT?Math.min(1,sitAct/SIT.drop):0;try{handsOnLap(a);}catch(e){armB=null;console.warn('arms skipped',e);}
+  if(!SIT||!legB)return;
+  legB.u.forEach((b,i)=>rotBone(b,legB.q[i],-a*Math.PI/2));
+  bodyG.updateMatrixWorld(true);
+  legB.kn.forEach((b,i)=>rotBone(b,legB.q[2+i],a*Math.PI/2));
+}
+const stM=new THREE.MeshStandardMaterial({color:0x151515,roughness:.5}),stool=new THREE.Group();
+{const seat=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,.3,36),stM);stool.add(seat);stool.userData.seat=seat;stool.userData.legs=[];
+ [[-1.1,-.8],[-1.1,.8],[1.1,-.8],[1.1,.8]].forEach(a=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1,10),stM);l.userData.xz=a;stool.add(l);stool.userData.legs.push(l);});
+ stool.visible=false;bodyG.add(stool);}
+const sitx=new THREE.Group();root.add(sitx);
+const sitPl=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,8),ptInk),sitDash=[],sitFem=[];
+sitPl.renderOrder=9;sitx.add(sitPl);
+for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.2),ptRed);d.renderOrder=9;sitx.add(d);sitDash.push(d);}
+[1,-1].forEach(sd=>{const g=new THREE.Group(),sh=new THREE.Mesh(new THREE.CylinderGeometry(.3,.24,1,14),boneM),hd=new THREE.Mesh(new THREE.SphereGeometry(.46,18,14),boneM),kn=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),boneM);
+  sh.position.y=-.5;kn.position.y=-1;[sh,hd,kn].forEach(o=>{o.renderOrder=6;g.add(o);});g.userData={sh,kn,sd};sitx.add(g);sitFem.push(g);});
+const stlEl=document.createElement('div');stlEl.id='stl';stlEl.innerHTML='<div class="cp"></div><span class="lw">Lw</span>';document.body.appendChild(stlEl);
+function updateSit(t){
+  const on=slide===18&&P.length>=25,M=SITM[mode]||SITM.sit1;sitx.visible=on;stlEl.classList.toggle('show',on);
+  const a=SIT?Math.min(1,sitAct/SIT.drop):0;
+  stool.visible=!!SIT&&a>.45;
+  if(SIT){const top=SIT.hy-.8,fl=-7.4+sitAct,seat=stool.userData.seat;seat.position.set(0,top,SIT.hz+.75);
+    stool.userData.legs.forEach(l=>{const h=Math.max(.2,top-fl);l.scale.y=h;l.position.set(l.userData.xz[0]*.95,fl+h/2,SIT.hz+.75+l.userData.xz[1]*1.0);});}
+  if(!on){if(slide===17)return;sitTilt+=(0-sitTilt)*.2;lean+=(0-lean)*.2;if(Math.abs(lean)<.002){lean=0;ptXray(false);}return;}
+  ptXray(true);lean+=(M.ln-lean)*.04;sitTilt+=(M.tilt-sitTilt)*.05;
+  V[24].rotation.x=sitTilt;V[23].rotation.x=lean+sitTilt*.55;hpL.rotation.x=hpR.rotation.x=sitTilt;
+  const rs=root.scale.x||1,Hj=_w.set(P[24].x,P[24].y-.85,P[24].z+.45),hx=Hj.x,hy=Hj.y,hz=Hj.z;
+  const flR=(-FIT.c-7.4+sitAct)/rs,topR=hy+6.2;
+  sitPl.position.set(hx,(topR+flR)/2,hz);sitPl.scale.set(1,topR-flR,1);
+  const yL=hy+2.0,z0=hz-2.6,z1=hz+3.2;
+  sitDash.forEach((d,i)=>{const z=z0+(z1-z0)*i/(sitDash.length-1);d.position.set(hx,yL,z);});
+  const Lr=SIT?SIT.thigh/rs:6.5,ang=-a*Math.PI/2;
+  sitFem.forEach(g=>{g.position.set(hx+g.userData.sd*1.0,hy-.05,hz-.1);g.rotation.set(ang,0,0);g.userData.sh.scale.set(1,Lr,1);g.userData.sh.position.y=-Lr/2;g.userData.kn.position.y=-Lr;});
+  root.updateMatrixWorld(true);_b.set(hx,yL,z1+.3);root.localToWorld(_b);_b.project(cam);
+  stlEl.querySelector('.cp').innerHTML=M.L+'<small>'+M.T+'</small>';
+  const lw=stlEl.querySelector('.lw');lw.style.transform=`translate(${(_b.x*.5+.5)*innerWidth+8}px,calc(${(-_b.y*.5+.5)*innerHeight}px - 50%))`;
+}
+
+/* ===== seat the spine at the right depth inside this body: back surface -> front surface, per level ===== */
+function calibSpine(model){
+  bodyG.updateMatrixWorld(true);model.updateMatrixWorld(true);
+  const rs=FIT.h/4.7,rc=new THREE.Raycaster(),dF=new THREE.Vector3(0,0,-1).transformDirection(bodyG.matrixWorld),dB=dF.clone().negate(),zs=[];
+  const hit=(y,front)=>{const o=bodyG.localToWorld(new THREE.Vector3(0,y,front?14:-14));rc.set(o,front?dF:dB);const h=rc.intersectObject(model,true);return h.length?bodyG.worldToLocal(h[0].point.clone()).z:null;};
+  const fr=i=>i<7?.42:i<19?.34:i<24?.4:.3;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1),y=(4.7-t*9.4)*rs+FIT.c,zf=hit(y,true),zb=hit(y,false);
+    if(zf===null||zb===null||zf-zb<.8||zf-zb>5.5){zs.push(null);continue;}
+    const z0=-Math.sin(t*Math.PI*2.4+.4)*.45;                       // natural neutral depth of this level (spine units)
+    zs.push(Math.max(-1.6,Math.min(1.6,(zb+fr(i)*(zf-zb))/rs-z0)));
+  }
+  const ok=zs.filter(v=>v!==null);if(ok.length<N*.6)return;
+  let last=ok[0];const f=zs.map(v=>{if(v!==null)last=v;return last;});
+  for(let i=0;i<N;i++){const a=f[Math.max(0,i-1)],b=f[i],c=f[Math.min(N-1,i+1)];ZO[i]=(a+2*b+c)/4;}
+  console.log('spine depth calibrated',ZO.map(v=>v.toFixed(2)).join(' '));
+}
+let faceG=null;const _fv=new THREE.Vector3(),_fc=new THREE.Vector3();
+function updateFace(){if(!faceG)return;faceG.updateWorldMatrix(true,false);_fv.set(0,0,1).transformDirection(faceG.matrixWorld);_fc.setFromMatrixPosition(faceG.matrixWorld);_fc.sub(cam.position).normalize();faceG.visible=_fv.dot(_fc)<.25;}
+function addFace(model,headBone,topY){
+  if(!headBone)return;bodyG.updateMatrixWorld(true);model.updateMatrixWorld(true);
+  const hp=bodyG.worldToLocal(new THREE.Vector3().setFromMatrixPosition(headBone.matrixWorld));
+  const Hh=Math.max(1.2,Math.min(2.6,(topY-hp.y)/.82)),Y=f=>topY-f*Hh,rc=new THREE.Raycaster(),dir=new THREE.Vector3(0,0,-1).transformDirection(bodyG.matrixWorld);
+  const surf=(x,y)=>{const o=bodyG.localToWorld(new THREE.Vector3(x,y,12));rc.set(o,dir);const h=rc.intersectObject(model,true);if(!h.length)return null;return bodyG.worldToLocal(h[0].point.clone());};
+  const G=new THREE.Group(),mk=(c,r,m)=>{const q=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0,transparent:true});figMats.push(q);return q;};
+  const skin=mk(0xe0b095,.6),white=mk(0xf7f4f0,.25),iris=mk(0x4b3a2a,.3),pupil=mk(0x0b0908,.2),lash=mk(0x2a1b12,.6),lipU=mk(0xb4535c,.35),lipL=mk(0xc9646c,.3),mouth=mk(0x5a2428,.5),nos=mk(0xb98366,.7),glint=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true});figMats.push(glint);
+  const E=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);G.add(o);return o;};
+  const sph=new THREE.SphereGeometry(1,24,16),fz=(x,y,d)=>{const h=surf(x,y);return h?h.z:hp.z+.2*Hh*(d||1);};
+  const cx=hp.x,eyeY=Y(.5),nz=fz(cx,Y(.69)),mz=fz(cx,Y(.79));
+  [-1,1].forEach(sd=>{
+    const ex=cx+sd*.165*Hh,ez=fz(ex,eyeY)-.004*Hh,r=.056*Hh;
+    E(sph,white,ex,eyeY,ez,r*1.18,r*.78,r*.7);                                   /* eyeball */
+    const ix=ex+sd*.004*Hh;E(sph,iris,ix,eyeY-.002*Hh,ez+.034*Hh,r*.55,r*.55,r*.3);  /* iris */
+    E(sph,pupil,ix,eyeY-.002*Hh,ez+.043*Hh,r*.26,r*.26,r*.2);                     /* pupil */
+    E(sph,glint,ix-sd*r*.2,eyeY+r*.2,ez+.05*Hh,r*.1,r*.1,r*.08);                  /* highlight */
+    const lid=new THREE.Mesh(new THREE.TorusGeometry(r*1.12,r*.1,6,20,Math.PI),lash);lid.position.set(ex,eyeY+.004*Hh,ez+.018*Hh);lid.scale.set(1.05,.62,.6);G.add(lid);  /* upper lid / lashes */
+    const low=new THREE.Mesh(new THREE.TorusGeometry(r*1.05,r*.04,6,20,Math.PI),skin);low.rotation.z=Math.PI;low.position.set(ex,eyeY-.012*Hh,ez+.012*Hh);low.scale.set(1.05,.5,.5);G.add(low);
+    /* eyebrow */
+    const bx=[.085,.165,.255].map(f=>cx+sd*f*Hh),by=[Y(.435),Y(.415),Y(.45)],bz=bx.map((x,i)=>fz(x,by[i])+.012*Hh);
+    const cv=new THREE.CatmullRomCurve3(bx.map((x,i)=>new THREE.Vector3(x,by[i],bz[i])));
+    G.add(new THREE.Mesh(new THREE.TubeGeometry(cv,12,.012*Hh,6,false),lash));
+  });
+  /* nose */
+  E(sph,skin,cx,Y(.67),nz+.01*Hh,.052*Hh,.07*Hh,.05*Hh);                          /* bridge / tip */
+  E(sph,skin,cx,Y(.705),nz+.028*Hh,.046*Hh,.04*Hh,.04*Hh);                         /* tip */
+  [-1,1].forEach(sd=>{E(sph,skin,cx+sd*.04*Hh,Y(.712),nz+.012*Hh,.026*Hh,.03*Hh,.03*Hh);E(sph,nos,cx+sd*.022*Hh,Y(.722),nz+.034*Hh,.011*Hh,.007*Hh,.008*Hh);});
+  /* lips */
+  E(sph,lipU,cx,Y(.775),mz+.012*Hh,.095*Hh,.018*Hh,.03*Hh);
+  E(sph,lipL,cx,Y(.808),mz+.012*Hh,.082*Hh,.022*Hh,.03*Hh);
+  E(sph,mouth,cx,Y(.792),mz+.016*Hh,.088*Hh,.0045*Hh,.02*Hh);
+  G.children.forEach(o=>{o.scale.z*=.55;o.position.z-=.01*Hh;});
+  G.name='face';bodyG.add(G);headBone.attach(G);faceG=G;
+}
+function cleanupFigure(){ZO.fill(0);faceG=null;SIT=null;legB=null;armB=null;if(figure){bodyG.remove(figure);figure=null;}headB=null;spineB=null;procG.visible=true;FIT.c=2.15;FIT.h=2.35;}
+function loadFigure(i){
+  if(typeof THREE.GLTFLoader==='undefined'||i>=MODEL_URLS.length){say('Built-in figure shown (the realistic model could not load)',9000);return;}
+  new THREE.GLTFLoader().load(MODEL_URLS[i],g=>{
+    try{useFigure(g.scene);say('Realistic model loaded',2500);}
+    catch(e){console.warn('Model could not be fitted; keeping the built-in figure',e);cleanupFigure();say('Built-in figure shown (the model could not be fitted)',9000);}
+  },undefined,()=>loadFigure(i+1));
+}
+say('Loading realistic model…');loadFigure(0);
+
+/* ===== INTERACTION ===== */
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let rotY=0,vel=0,auto=!still,drag=null,mx=0,my=0;
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(9,9),tip=$('#tip');
+const pick=()=>{if((slide>=12&&slide<16)||slide>=19)return null;ray.setFromCamera(mouse,cam);const h=ray.intersectObjects(root.children,true).find(h=>h.object.userData.v);return h?h.object.userData.v:null;};
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,m:0};cv.setPointerCapture(e.pointerId);hideHint();});
+addEventListener('pointermove',e=>{
+  mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);mx=mouse.x;my=mouse.y;
+  tip.style.transform=`translate(${e.clientX+14}px,${e.clientY+14}px)`;
+  gsap.to('#cursor',{x:e.clientX,y:e.clientY,xPercent:-50,yPercent:-50,duration:.15});
+  if(drag){const dx=e.clientX-drag.x;drag.x=e.clientX;drag.m+=Math.abs(dx);vel=dx*.008;rotY+=vel;}
+});
+cv.addEventListener('pointerup',()=>{
+  if(drag&&drag.m<5){const v=pick();sel=v?v.userData.i:-1;showSel();if(v)gsap.fromTo(v.scale,{x:v.userData.s*1.5,y:v.userData.s*1.5,z:v.userData.s*1.5},{x:v.userData.s,y:v.userData.s,z:v.userData.s,duration:.8,ease:'elastic.out(1,.4)'});}
+  drag=null;
+});
+function showSel(){
+  const el=$('#sel');
+  if(sel<0){el.textContent='Click any vertebra';return;}
+  const r=V[sel].userData.r;el.innerHTML=`<b>${label(sel)}</b>${NAME[r]}<br>${FACT[r]}`;
+  gsap.from(el,{opacity:0,y:8,duration:.4});
+}
+function hideHint(){gsap.to('#hint',{opacity:0,duration:.5});}
+
+/* mode buttons */
+$$('#modes button').forEach(b=>b.onclick=()=>{
+  $$('#modes button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  target=MODES[b.dataset.m];hideHint();
+  const col={normal:'#e91e8c',c:'#7a5cff',s:'#1fa89a',kyph:'#ff9a3c',lord:'#3c9bff'}[b.dataset.m];
+  document.documentElement.style.setProperty('--a',col);
+});
+$('#sev').oninput=e=>sev=+e.target.value;
+$$('#regions button').forEach(b=>b.onclick=()=>{
+  const on=b.classList.toggle('on');$$('#regions button').forEach(x=>x!==b&&x.classList.remove('on'));
+  regionOn=on?b.dataset.r:null;
+});
+$('#bExplode').onclick=e=>{exT=exT?0:1;e.target.classList.toggle('on');};
+$('#bXray').onclick=e=>{xray=!xray;e.target.classList.toggle('on');};
+$('#bSpin').onclick=e=>{auto=!auto;e.target.classList.toggle('on');};
+
+/* cursor + magnetic buttons */
+$$('button,input').forEach(el=>{
+  el.addEventListener('pointerenter',()=>$('#cursor').classList.add('big'));
+  el.addEventListener('pointerleave',()=>{$('#cursor').classList.remove('big');gsap.to(el,{x:0,y:0,duration:.5,ease:'elastic.out(1,.4)'});});
+  if(el.tagName==='BUTTON')el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();gsap.to(el,{x:(e.clientX-r.left-r.width/2)*.25,y:(e.clientY-r.top-r.height/2)*.25,duration:.3});});
+});
+
+/* ===== SLIDES ===== */
+const t2=$('#t2');
+const ACC={curves:'#e91e8c',cord:'#00a896',posture:'#ff9a00',upper:'#ff4d4d',shoulder:'#ff9a00',teen:'#e91e8c',lower:'#ff4d4d',hips:'#ff9a00',pain:'#e91e8c',span:'#ff4d4d',trunk:'#ff9a00',opposite:'#ff4d4d',balance:'#1fa89a',hidden:'#e91e8c',combo:'#ff4d4d',congenital:'#ff9a00',complex:'#1fa89a',outward:'#ff4d4d',rounded:'#ff9a00',wedge:'#e91e8c',inward:'#ff4d4d',buttocks:'#ff9a00',loadcause:'#e91e8c',loss:'#ff9a00',straight:'#1fa89a',pain:'#e91e8c',rnd:'#ff9a00',fwd:'#ff4d4d',stiff:'#e91e8c',pt1:'#e23232',rg1:'#e23232',ia1:'#1fa89a',ia2:'#e23232',ia3:'#ff9a00',rg2:'#1fa89a',rg3:'#ff9a00',sit1:'#1fa89a',sit2:'#e23232',sit3:'#ff9a00',pt2:'#1fa89a',pt3:'#ff9a00',sp1:'#111111',sp2:'#14b8e0',sp3:'#78d400',sp4:'#f08a00',sp5:'#e23232',cs1:'#141218',cs2:'#b5306a',cs3:'#1f6fb8',cs4:'#4a3f8f',ms1:'#b8902e',ms2:'#e08a00',ms3:'#e23232',ms4:'#8e44a8',ms5:'#33b000',ms6:'#4a3f8f',dof3:'#1f87e5',dof4:'#e91e8c',dof5:'#ff9a00',dof6:'#1fa89a',axial:'#1f87e5',lateral:'#e91e8c',flexext:'#ff9a00',kLum:'#ff4d4d',kSac:'#e91e8c',kHip:'#1fa89a'};
+let cycle=null;
+function setMode(m){
+  mode=m;$$('#pts li').forEach(l=>l.classList.toggle('on',l.dataset.m===m));
+  viewT=slide>=16?Math.PI/2:slide>=12?.6:slide>=7?Math.PI/2:({curves:Math.PI*1.5,cord:Math.PI*1.2})[m]||Math.PI;target=slide===18?(m==='sit2'?[0,0,1.05,-.95,0,0,0,.65,0]:m==='sit3'?[0,0,.2,1.35,0,0,0,.1,0]:[0,0,.2,.8,0,0,0,.1,0]):slide===17?(m==='pt1'?[0,0,0,0,0,0,0,0,.9]:m==='pt3'?[0,0,.1,1.4,0,0,0,.5]:[0,0,0,.3,0,0,0,0,0]):slide===2?[0,0,0,0,1]:slide===3?[0,0,0,0,0,1]:slide===4?[0,0,0,0,0,0,1]:slide===5?[m==='hidden'?.8:1]:slide===6?[1]:slide===7?(m==='wedge'?[0,0,.9,.4]:[0,0,1.2,.5]):slide===8?[0,0,.25,1.5,0,0,0,1]:slide===10?(m==='rnd'?[0,0,.6,.3,0,0,0,1]:[0,0,1.3,.5,0,0,0,1]):slide===9?(m==='loss'?[0,0,.7,.7]:m==='straight'?[0,0,0,0,0,0,0,.3,1]:[0,0,.2,.2,0,0,0,.3,.85]):[0,0,0,0,0];skinT=m==='curves'?.3:(slide===5&&m==='hidden')?.78:.4;
+  if(slide===16)skinT=m==='sp1'?.85:.32;if(slide===17||slide===18)skinT=1;
+  document.documentElement.style.setProperty('--a',ACC[m]);
+}
+function stopCycle(){clearInterval(cycle);}
+function go(n){
+  n=Math.max(0,Math.min(20,n));if(n===slide)return;
+  const was=slide;slide=n;
+  document.body.classList.toggle('sb',!!n);if(!n)document.body.classList.remove('s2');
+  $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i===n));
+  stopCycle();
+  if(n){
+    if(!was){exT=0;xray=false;regionOn=null;sel=-1;auto=false;vel=0;sev=1;$('#bSpin').classList.remove('on');hideHint();setTimeout(()=>slide&&setMode(mode),1400);}
+    mode=DATA[n].pts[0][0];showPanel(n);setMode(mode);if(!was)skinT=.95;
+    cycle=setInterval(()=>{const O=DATA[slide].pts.map(p=>p[0]);setMode(O[(O.indexOf(mode)+1)%O.length]);},6500);
+  }else{
+    skinT=0;auto=!still;target=[0,0,0,0,0];$('#bSpin').classList.toggle('on',auto);
+    $$('#modes button').forEach(x=>x.classList.toggle('on',x.dataset.m==='normal'));
+    document.documentElement.style.setProperty('--a','#e91e8c');
+  }
+}
+$('#next').onclick=()=>go(slide+1);$('#prev').onclick=()=>go(slide-1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(slide+1);if(e.key==='ArrowLeft')go(slide-1);});
+const DATA={
+  1:{t:'Healthy Spine',p:8,pts:[['curves','Maintains gentle S-shaped curves for proper balance and shock absorption.'],['cord','Protects the spinal cord, supports body weight, and allows flexible movement.'],['posture','Ensures good posture, even weight distribution, and pain-free function.']]},
+  2:{t:'Thoracic Scoliosis',p:9,pts:[['upper','Curve occurs in the upper (thoracic) spine.'],['shoulder','Causes one shoulder or ribcage to appear higher.'],['teen','Common in adolescent idiopathic scoliosis.']]},
+  3:{t:'Lumbar Scoliosis',p:7,pts:[['lower','Curve appears in the lower (lumbar) spine.'],['hips','Can cause uneven hips or a shift in the waistline.'],['pain','May lead to lower back pain in adults.']]},
+  4:{t:'Thoraco-Lumbar Scoliosis',p:15,pts:[['span','Curve spans both the lower thoracic and upper lumbar spine.'],['trunk','Less common, but may cause visible trunk imbalance.']]},
+  5:{t:'Double Curve (S-Shaped)',p:13,pts:[['opposite','Two curves in opposite directions (usually thoracic & lumbar regions).'],['balance','Balances body posture but may still cause deformity.'],['hidden','Harder to detect visually as body may appear straight.']]},
+  6:{t:'Combined Scoliosis',p:9,pts:[['combo','Combination of structural and non-structural curves.'],['congenital','May involve congenital (birth) deformities or neuromuscular disorders.'],['complex','Complex to manage surgically or with braces.']]},
+  7:{t:'Kyphosis (Hunchback)',p:9,pts:[['outward','Excessive outward curve in the thoracic spine.'],['rounded','Causes rounded back posture.'],['wedge','Can result from poor posture (postural kyphosis), Scheuermann\u2019s disease, or osteoporosis.']]},
+  8:{t:'Lordosis (Swayback)',p:9,pts:[['inward','Excessive inward curve in the lumbar spine.'],['buttocks','Makes buttocks appear more prominent.'],['loadcause','Causes include obesity, pregnancy, or spondylolisthesis.']]},
+  9:{t:'Flat Back Syndrome',p:10,pts:[['loss','Loss of the spine\u2019s natural curves.'],['straight','Leads to a straightened spine and difficulty standing upright.'],['pain','Can cause chronic back pain and fatigue.']]},
+  10:{t:'Round Back',p:6,pts:[['rnd','Poor posture causes upper back to round.'],['fwd','Spine curves forward (kyphosis).'],['stiff','Can lead to pain and stiffness.']]},
+  11:{t:'Spine, Sacrum & Pelvis',p:16,pts:[['kLum','The lumbar spine carries most of the upper body\u2019s weight.'],['kSac','The sacrum locks the spine into the pelvis.'],['kHip','The pelvis and hips pass that load down to the legs.']]},
+  20:{t:'Instantaneous Axes of Rotation',p:14,pts:[['ia1','Healthy disc \u2013 in flexion (left) and right lateral bending (right) the segment turns about an axis that lies within the disc.'],['ia2','Degenerative disc disease \u2013 the disc narrows and the instantaneous axis shifts away from its normal location.'],['ia3','Compare the two \u2013 flexion turns about X, lateral bending about Z; the red rod is the axis and the shaded ball marks where it passes.']]},
+  19:{t:'Spinal Movements by Region',p:17,pts:[['rg1','Flexion / extension \u2013 the vertebra tips forward (F) and backward (E) about the disc, in the cervical, thoracic and lumbar spine.'],['rg2','Lateral bending \u2013 the vertebra tilts to the right (R) or left (L); the body bends sideways at the waist.'],['rg3','Axial rotation \u2013 each vertebra twists about the spinal canal to the left (L) or right (R); the trunk turns.']]},
+  18:{t:'Standing vs Sitting Posture',p:9,pts:[['sit1','Standing \u2013 the pelvis is neutral, the lumbar spine keeps its natural lordosis and the line of gravity falls through the hip joint.'],['sit2','Slouched sitting \u2013 the pelvis tilts backward, the lumbar curve flattens and the trunk rounds while the head drifts forward.'],['sit3','Upright sitting \u2013 the pelvis tilts forward, the lumbar lordosis returns and the trunk is balanced over the hips. Lw is a fixed level to compare the three postures.']]},
+  17:{t:'Pelvic Tilt & Sacral Angle',p:14,pts:[['pt1','E \u2013 Tilting the pelvis backward reduces the sacral angle (< 30\u00b0) and flattens the lumbar spine.'],['pt2','F \u2013 During relaxed standing the sacral angle is about 30\u00b0.'],['pt3','G \u2013 Tilting the pelvis forward increases the sacral angle (> 30\u00b0) and accentuates the lumbar spine.']]},
+  16:{t:'Spine & Line of Gravity',p:8,pts:[['sp1','The skin profile of the trunk, seen from the side.'],['sp2','The vertebral column inside it \u2013 cervical, thoracic, lumbar, sacrum and coccyx.'],['sp3','T1 and L5 mark the ends of the measured segment.'],['sp4','The vertebral centroid curve joins the centre of every vertebra.'],['sp5','The line of gravity falls from T1 \u2013 the gauge shows the curve\u2019s offset from it.']]},
+  15:{t:'Centroid Curves & Gravity',p:9,pts:[['cs1','Vertebral levels T1\u2013L5 plotted against sagittal depth, with the main line of gravity at zero.'],['cs2','The magenta average centroid curve \u2013 mostly posterior to the line of gravity.'],['cs3','The blue average curve \u2013 closer to the line of gravity, anterior in the upper thoracic and lumbar spine.'],['cs4','Both curves compared level by level.']]},
+  14:{t:'Lumbar Spine Movement',p:7,pts:[['ms1','Panel A: the spine with T1, T12, L1 and L5 levels.'],['ms2','The centroid curve through every vertebral body.'],['ms3','Spine length (red) against spine height (blue).'],['ms4','Panel B: L1\u20135 cumulative centroid displacement.'],['ms5','Panel C: T1\u201312 cumulative centroid displacement.']]},
+  13:{t:'Six Degrees of Freedom',p:15,pts:[['dof3','3 DOF: three rotations \u2013 lateral bend, flexion/extension and axial rotation.'],['dof4','4 DOF: adds anterior\u2013posterior translation.'],['dof5','5 DOF: adds lateral (side-to-side) translation.'],['dof6','6 DOF: adds vertical translation \u2013 the full range of vertebral motion.']]},
+  12:{t:'Osteokinematics of the Spine',p:23,pts:[['axial','Axial rotation: the vertebra twists around the vertical axis.'],['lateral','Lateral flexion: side-bending around the anterior\u2013posterior axis.'],['flexext','Flexion & extension: forward and backward bending around the medial\u2013lateral axis.']]}};
+function fitTitle(){
+  t2.style.fontSize='';
+  const lim=innerWidth<700?innerWidth*.92:Math.min(innerWidth*(slide>=13?.38:.46),700);
+  let fs=parseFloat(getComputedStyle(t2).fontSize);
+  while(t2.offsetWidth>lim&&fs>20){fs-=2;t2.style.fontSize=fs+'px';}
+}
+addEventListener('resize',fitTitle);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
+function showPanel(n){
+  const d=DATA[n];
+  t2.innerHTML=[...d.t].map((c,i)=>`<span style="--i:${i}"${i>=d.p?' class="p"':''}>${c===' '?'&nbsp;':c}</span>`).join('');
+  fitTitle();
+  $('#pts').innerHTML=d.pts.map((p,i)=>`<li data-m="${p[0]}" style="--i:${i}"><em>${'I'.repeat(i+1)}</em><p>${p[1]}</p></li>`).join('');
+  document.body.classList.remove('s2');void document.body.offsetWidth;document.body.classList.add('s2');
+}
+const ptsEl=$('#pts');let lastLi=null;
+const pickLi=l=>{if(l){stopCycle();setMode(l.dataset.m);}};
+ptsEl.addEventListener('pointerover',e=>{const l=e.target.closest('li');if(l&&l!==lastLi){lastLi=l;pickLi(l);$('#cursor').classList.add('big');}});
+ptsEl.addEventListener('pointerout',e=>{const r=e.relatedTarget;if(!r||!r.closest||!r.closest('#pts')){lastLi=null;$('#cursor').classList.remove('big');}});
+ptsEl.addEventListener('click',e=>pickLi(e.target.closest('li')));
+$$('#nav button').forEach(el=>{el.addEventListener('pointerenter',()=>$('#cursor').classList.add('big'));el.addEventListener('pointerleave',()=>$('#cursor').classList.remove('big'));});
+
+/* ===== LOOP ===== */
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock(),fill=$('#fill'),CB=$('#cobb'),ST=$('#state');
+const WHITE=new THREE.Color(0xffffff),BLACK=new THREE.Color(0),ICE=new THREE.Color(0x8fd3ee),BONE=new THREE.Color(0xe9c8b4),tmp=new THREE.Color(),col=new THREE.Color(),tmp2=new THREE.Color(),GOLD=new THREE.Color(0xffb300),TEAL=new THREE.Color(0x1fa89a),RED=new THREE.Color(0xff4d4d);
+let shown=0;
+function frame(){
+  requestAnimationFrame(frame);
+  const t=clock.getElapsedTime();
+  if(slide===2&&mode==='teen')target=[0,0,0,0,.5+.5*Math.sin(t*.9)];
+  if(slide===10&&mode==='rnd')target=[0,0,.2+1.1*(.5+.5*Math.sin(t*.9)),.3,0,0,0,1];
+  if(slide===9&&mode==='loss')target=[0,0,.7,.7,0,0,0,0,.5+.5*Math.sin(t*.9)];
+  if(slide===8&&mode==='buttocks')target=[0,0,.25,1.15+.6*Math.sin(t*1.2),0,0,0,1];
+  if(slide===8&&mode==='loadcause')target=[0,0,.25,1.0+.6*(.5+.5*Math.sin(t*1.1)),0,0,0,1];
+  if(slide===7&&mode==='rounded')target=[0,0,.85+.45*Math.sin(t*1.1),.35];
+  const corr=(slide===6&&mode==='complex')?.5+.5*Math.sin(t*.9):0;
+  if(slide===6&&mode==='complex')target=[1-.7*corr];
+  if(slide===5&&mode==='opposite')target=[.85+.15*Math.sin(t*1.6)];
+  if(slide===4&&mode==='trunk')target=[0,0,0,0,0,0,.8+.2*Math.sin(t*1.3)];
+  if(slide===4&&mode==='span')target=[0,0,0,0,0,0,.9+.1*Math.sin(t*2)];
+  if(slide===3&&mode==='pain')target=[0,0,0,0,0,.85+.15*Math.sin(t*2.4)];
+  cur=cur.map((v,i)=>v+((target[i]||0)-v)*.06);ex+=(exT-ex)*.07;xr+=((xray?1:0)-xr)*.08;
+  if(!drag){rotY+=vel;vel*=.94;if(auto)rotY+=.004;}
+  const mob=innerWidth<700,bob=Math.sin(t)*.1;
+  if(slide&&!auto&&!drag){const d=((viewT-rotY+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;rotY+=d*.05;}
+  const tx=slide?(mob?0:4.4):(mob?0:2.2),ty0=slide?2.75:(mob?1.2:0),sitD=(SIT&&slide===18&&mode!=='sit1')?SIT.drop:0,ty=ty0-sitD,ts=slide?FIT.h/4.7:(mob?.7:1);
+  root.scale.setScalar(root.scale.x+(ts-root.scale.x)*.07);
+  root.position.x+=(tx-root.position.x)*.07;root.position.y+=(ty+bob-root.position.y)*.07;sitBase+=(ty0+bob-sitBase)*.07;sitAct=Math.max(0,sitBase-root.position.y);if(sitD===0&&sitAct<.05){sitBase=root.position.y;sitAct=0;}
+  root.rotation.y=rotY+mx*.15;root.rotation.x=-my*.08;
+  bodyG.rotation.y=root.rotation.y;bodyG.rotation.x=root.rotation.x;bodyG.position.set(root.position.x,root.position.y-FIT.c,0);
+  cam.position.z+=((slide?(mob?27:22):15)-cam.position.z)*.06;
+  layout();
+  /* slide 12 scene */
+  {const k=slide===11&&!!K;if(K){K.kund.visible=false;K.snakeG.visible=k;if(k)K.updateSnake(t);}
+   const ax=slide===12&&!!AXS,axd=slide===13&&AXD.length===4,dt=Math.min(.05,t-axT);axT=t;axS+=((ax?1:0)-axS)*.08;axDS+=((axd?1:0)-axDS)*.08;
+   if(AXS){AXS.g.visible=axS>.02;
+    if(AXS.g.visible){AXS.g.scale.setScalar(axS*(mob?.42:.62));AXS.g.position.set(tx,(mob?.2:.9)+bob,0);AXS.g.rotation.set(0,rotY+mx*.15,0);AXS.update(t,dt,mode,12);AXS.place(ax,Math.min(1,axS*1.4),innerWidth,innerHeight,12);}
+    else AXS.place(false,0,innerWidth,innerHeight,12);}
+   const act=['dof3','dof4','dof5','dof6'].indexOf(mode);
+   AXD.forEach((a,i)=>{a.g.visible=axDS>.02;
+    if(a.g.visible){const sx=i%2?1:-1,sy=i<2?1:-1;a.g.scale.setScalar(axDS*(mob?.2:.3)*(i===act?1.1:1));a.g.position.set(tx+sx*(mob?1.5:2.45),(mob?.2:.9)+sy*(mob?2.3:2.6)+bob,0);a.g.rotation.set(0,rotY*.6+.5+mx*.15,0);a.update(t+i*.7,dt,mode,13);a.place(axd,Math.min(1,axDS*1.4)*(i===act||act<0?1:.55),innerWidth,innerHeight,13);}
+    else a.place(false,0,innerWidth,innerHeight,13);});
+   root.visible=!(((slide>=12&&slide<=15)||slide>=19&&slide<=20)&&(!!AXS));document.body.classList.toggle('ia',slide===20);document.body.classList.toggle('vm',slide===19);{const vmm=slide===19?mode:null;if(vmm!==lastVm){lastVm=vmm;const ai=['rg1','rg2','rg3'].indexOf(vmm);document.querySelectorAll('#vm2d .cell').forEach(c=>c.classList.toggle('act',+c.dataset.c===ai));document.getElementById('vm2d').classList.toggle('hasact',ai>=0);}}document.body.classList.toggle('dof',slide===13);document.body.classList.toggle('mi',slide===14);document.body.classList.toggle('cb',slide===15);{const cm=slide===15?mode:null;if(cm!==lastCb){lastCb=cm;if(window.__cbStep)window.__cbStep(cm);}}{const mm=slide===14?mode:null;if(mm!==lastMi){lastMi=mm;if(window.__miStep)window.__miStep(mm);}}if(mode!==lastDofMode){lastDofMode=mode;const ai=['dof3','dof4','dof5','dof6'].indexOf(mode);document.querySelectorAll('#dof2d .cell').forEach((c,i)=>c.classList.toggle('act',i===ai));document.getElementById('dof2d').classList.toggle('hasact',ai>=0);}}
+  try{updateSkel();updateSP(t);updatePT(t);updateSit(t);if(!VM3.L&&window.__vmL)VM3.L=window.__vmL;updateVM(t);updateIA(t);}catch(e){console.warn(e);}
+  hov=drag?null:pick();
+  V.forEach(g=>{
+    const m=g.userData.mat,i=g.userData.i,r=g.userData.r,rc=tmp2.set(COL[r]);
+    const pulse=.5+Math.sin(t*4)*.5;
+    col.copy(BONE).lerp(ICE,xr);let em=0,op=1-xr*.45;
+    if(regionOn){if(regionOn===r){col.lerp(rc,.7+pulse*.3);em=.25+pulse*.2;}else op=.28;}
+    if((hov||sel>=0)&&!regionOn&&hov!==g&&sel!==i)op=Math.min(op,.55);
+    if(hov===g){col.lerp(rc,.9);em=.4;op=1;}
+    if(sel===i){col.set(0xffb300);em=.5+pulse*.3;op=1;}
+    if(slide===16){const st=spSt();col.set(SPC[r]).lerp(BONE,.15);em=.08;op=st>=2&&i<sp16P?1:0;}
+    m.color.lerp(col,.2);m.emissive.copy(m.color).multiplyScalar(em);
+    m.opacity+=(op-m.opacity)*.15;
+    let ho=0,hc=rc;
+    if(slide===2){const tz=r==='thoracic';ho=tz?.4+.25*Math.sin(t*4):.08;hc=mode==='teen'?GOLD:RED;}
+    else if(slide===3){const lz=r==='lumbar';ho=lz?(mode==='pain'?.5+.3*Math.sin(t*6):.4+.25*Math.sin(t*4)):.08;hc=RED;}
+    else if(slide===10){const th=i>=7&&i<=18;
+      if(mode==='rnd'){ho=th?.3+.3*Math.sin(t*3-i*.4):.05;hc=GOLD;}
+      else if(mode==='fwd'){ho=th?.45+.3*Math.sin(t*4-i*.4):.06;hc=RED;}
+      else{ho=(i>=7&&i<=14)||i>=18?.4+.3*Math.sin(t*5-i*.3):.05;hc=RED;}}
+    else if(slide===9){
+      if(mode==='loss'){ho=.2+.2*Math.sin(t*3-i*.4);hc=GOLD;}
+      else if(mode==='straight'){ho=.3+.15*Math.sin(t*2-i*.3);hc=TEAL;}
+      else{const lu=i>=18&&i<=23;ho=lu?.5+.3*Math.sin(t*5-i*.4):.05;hc=RED;}}
+    else if(slide===8){const lu=i>=18&&i<=23;
+      if(mode==='inward'){ho=lu?.5+.3*Math.sin(t*4-i*.4):.06;hc=RED;}
+      else if(mode==='buttocks'){ho=i>=22?.5+.3*Math.sin(t*4):.06;hc=GOLD;}
+      else{ho=i===23?.7+.3*Math.sin(t*5):lu?.25:.05;hc=GOLD;}}
+    else if(slide===7){const th=i>=7&&i<=18,lu=i>=19&&i<=23;
+      if(mode==='outward'){if(th){ho=.45+.3*Math.sin(t*4-i*.4);hc=RED;}else if(lu){ho=.3+.15*Math.sin(t*4);hc=RED;}else ho=.06;}
+      else if(mode==='rounded'){ho=th?.3+.15*Math.sin(t*2-i*.3):.06;hc=GOLD;}
+      else{const w=i>=8&&i<=15;ho=w?.6+.3*Math.sin(t*5):.05;hc=GOLD;}}
+    else if(slide===6){const up=i>=6&&i<=13,lo=i>=15&&i<=22;
+      if(mode==='combo'){if(up){ho=.55;hc=RED;}else if(lo){ho=.2+.35*(.5+.5*Math.sin(t*3));hc=GOLD;}else ho=.06;}
+      else if(mode==='congenital'){const bad=i===10||i===13||i===17;ho=bad?.6+.3*Math.sin(t*5):.05;hc=GOLD;}
+      else{ho=.18+.1*Math.sin(t*2+i*.3);hc=TEAL;}}
+    else if(slide===5){const up=i>=6&&i<=13,lo=i>=15&&i<=22;if(mode==='opposite'){ho=(up||lo)?.45+.3*Math.sin(t*5-i*.5):.07;hc=up?RED:GOLD;}else if(mode==='balance'){ho=.22+.1*Math.sin(t*2+i*.3);hc=TEAL;}else{ho=.06;hc=RED;}}
+    else if(slide===4){const jn=i>=14&&i<=21;ho=jn?(mode==='span'?.45+.3*Math.sin(t*5-i*.5):.3+.15*Math.sin(t*3)):.07;hc=mode==='trunk'?GOLD:RED;}
+    else if(slide){if(mode==='curves')ho=.3+.2*Math.sin(t*3-i*.4);else if(mode==='cord'){ho=.1;hc=TEAL;}else{ho=.2+.1*Math.sin(t*2+i*.3);hc=GOLD;}}
+    if(regionOn===r)ho=.3+pulse*.25;
+    if(hov===g)ho=.55;
+    if(sel===i){ho=.6+pulse*.3;hc=GOLD;}
+    g.userData.hMat.color.lerp(hc,.4);g.userData.hMat.opacity+=(ho-g.userData.hMat.opacity)*.2;
+  });
+  skinOp+=(skinT-skinOp)*.05;skinMat.uniforms.uOp.value=skinOp;fade.forEach(m=>m.opacity=Math.min(1,.3+skinOp*1.2));figMats.forEach(m=>m.opacity=Math.min(1,skinOp+.02));bodyG.visible=skinOp>.01&&(slide<12||(slide>=16&&slide<19));
+  scan.position.y=Math.sin(t*.8)*6.2;
+  cordMat.opacity+=(((slide&&mode==='cord')||(slide===6&&mode==='congenital')?.95:0)-cordMat.opacity)*.08;
+  cord.forEach((c,i)=>{c.position.set(P[i].x,P[i].y,P[i].z-.3*V[i].userData.s);c.scale.setScalar(.8+.7*Math.max(0,Math.sin(t*4-i*.5)));});
+  const gOn=(slide===2&&(mode==='upper'||mode==='shoulder'))||(slide===3&&(mode==='lower'||mode==='pain'))||(slide===4&&mode==='span')||(slide===5&&mode==='opposite')||(slide===6&&mode==='combo')||(slide===7&&mode==='outward')||(slide===8&&mode==='inward')||(slide===9&&mode==='pain')||(slide===10&&(mode==='fwd'||mode==='stiff')),gi=slide===3?21:slide===4?18:(slide===7||slide===10)?11:slide>=8?21:10;
+  glow.material.opacity+=((gOn?.28+.12*Math.sin(t*(mode==='pain'?7:4)):0)-glow.material.opacity)*.1;glow.position.set(P[gi].x+(slide===7?0:.4),P[gi].y,P[gi].z+(slide>=7?.8:-.2));glow.scale.setScalar(.9+.15*Math.sin(t*4));
+  const g2i=slide===8?24:(slide===7||slide===10)?20:18;const g2On=(slide===5&&mode==='opposite')||(slide===6&&mode==='combo')||(slide===7&&mode==='outward')||(slide===8&&mode==='buttocks')||(slide===10&&mode==='stiff');glow2.material.opacity+=((g2On?.28+.12*Math.sin(t*4+1.5):0)-glow2.material.opacity)*.1;glow2.position.set(P[g2i].x-(slide>=7?0:.4),P[g2i].y,P[g2i].z+(slide===8?-1.0:slide>=7?.8:-.2));glow2.scale.setScalar(.9+.15*Math.sin(t*4+1.5));
+  const pOn=(slide===3&&mode==='pain')||(slide===4&&mode==='span')||(slide===5&&mode==='opposite')||(slide===6&&mode==='combo')||(slide===7&&mode==='outward')||(slide===8&&mode==='inward')||(slide===9&&mode==='pain')||(slide===10&&(mode==='fwd'||mode==='stiff')),ri=slide===4?18:21;
+  rings.forEach((m,k)=>{const ph=(t*.8+k*.5)%1;const dbl=slide===5||slide===6,s7=slide>=7,rk=slide===10?((k&&mode==='stiff')?20:11):slide>=8?21:s7?(k?20:11):dbl?(k?18:10):ri;m.rotation.y=s7?-Math.PI/2:0;m.position.set(P[rk].x+(s7?0:dbl&&k?-.3:.3),P[rk].y,P[rk].z+(s7?.8:-.2));m.scale.setScalar(.4+ph*1.6);m.material.opacity+=((pOn?(1-ph)*.7:0)-m.material.opacity)*.3;});
+  kwA+=((slide===7&&mode==='wedge'?1:0)-kwA)*.08;
+  if(kwA>.002)for(let i=8;i<=15;i++){const g=V[i],sS=g.userData.s;g.rotation.x+=.22*kwA*(.85+.15*Math.sin(t*2));g.scale.set(sS,sS*(1-.3*kwA),sS);}
+  spA+=((slide===8&&mode==='loadcause'?1:0)-spA)*.08;
+  if(spA>.002){V[23].position.z+=.5*spA;if(D[22])D[22].position.z+=.25*spA;if(D[23])D[23].position.z+=.5*spA;}
+  blA+=((slide===8&&mode==='loadcause'?1:0)-blA)*.06;
+  belly.visible=blA>.02;if(belly.visible){const bp=.5+.5*Math.sin(t*1.1);belly.position.set(P[20].x,P[20].y-.2,P[20].z+1.15+.35*bp*blA);belly.scale.set(.9+.5*bp*blA,1.1+.3*bp*blA,.9+.5*bp*blA);bellyMat.opacity=.2*blA;}
+  hnA+=((slide===10?(mode==='rnd'?.12+.3*(.5+.5*Math.sin(t*.9)):.42):slide===8?.36:slide===9?(mode==='straight'?.2:mode==='pain'?.14+.08*Math.sin(t*.9):0):slide===18?(SITM[mode]||SITM.sit1).hd:0)-hnA)*.05;bodyG.updateMatrixWorld(true);bendSpine((slide===17||slide===18)?lean:0);legsSit();bodyG.updateMatrixWorld(true);nodHead(hnA);updateFace();
+  const cOn=slide===6&&mode==='complex';
+  cgA+=((slide===6&&mode==='congenital'?1:0)-cgA)*.08;
+  if(cgA>.002)[[10,.5],[13,-.45],[17,.55]].forEach(([i,a])=>{const g=V[i],sS=g.userData.s;g.rotation.z+=a*cgA*(.85+.15*Math.sin(t*2));g.scale.set(sS*(1-.35*cgA),sS*(1-.2*cgA),sS);});
+  rodMat.opacity+=((cOn?.9:0)-rodMat.opacity)*.08;bandMat.opacity+=((cOn?.2+.5*corr:0)-bandMat.opacity)*.08;
+  const rv=rodMat.opacity>.02;
+  rods.forEach(r=>{r.m.visible=rv;if(!rv)return;const a=P[r.i],b=P[r.i+1],dx=b.x-a.x,dy=b.y-a.y;r.m.position.set((a.x+b.x)/2+r.sd*.3,(a.y+b.y)/2,(a.z+b.z)/2-.34);r.m.rotation.z=Math.atan2(-dx,dy);r.m.scale.y=Math.hypot(dx,dy)*1.03;});
+  screws.forEach(r=>{r.m.visible=rv;if(rv)r.m.position.set(P[r.i].x+r.sd*.3,P[r.i].y,P[r.i].z-.34);});
+  bands.forEach(b=>{b.m.visible=bandMat.opacity>.02;if(b.m.visible)b.m.position.set(P[b.i].x*.4,P[b.i].y,0);});
+  const hOn=slide===3&&mode==='hips',tOn=slide===4&&mode==='trunk';
+  postBars[2].rotation.z+=((hOn?-.09:0)-postBars[2].rotation.z)*.08;
+  waistBar.position.x+=((hOn?.3:tOn?.55:0)-waistBar.position.x)*.08;waistMat.opacity+=(((hOn||tOn)?.85:0)-waistMat.opacity)*.08;
+  postBars[1].rotation.z+=((slide===2&&mode==='shoulder'?.11:tOn?-.05:0)-postBars[1].rotation.z)*.08;
+  postMats.forEach(m=>m.opacity+=(((slide===1&&mode==='posture')||(slide===2&&mode==='shoulder')||(slide===3&&mode==='hips')||tOn||(slide===5&&mode==='balance')||(slide===7&&mode==='rounded')||(slide===8&&mode==='buttocks')||(slide===9&&mode==='straight')?.8:0)-m.opacity)*.08);
+  discMat.emissive.setRGB(.04+xr*.1,.29+xr*.3,.27+xr*.3);
+  tip.style.opacity=hov?1:0;if(hov)tip.textContent=label(hov.userData.i)+' · '+hov.userData.r;
+  pts.rotation.y=t*.02+mx*.1;pts.rotation.x=my*.05;
+  /* HUD: estimated Cobb angle + severity colour */
+  const cobb=(cur[0]*40+cur[1]*30+cur[4]*38+cur[5]*34+cur[6]*36)*sev;shown+=(cobb-shown)*.15;
+  CB.textContent=Math.round(shown)+'°';
+  fill.style.width=Math.min(shown/60,1)*100+'%';
+  const lvl=cur[2]*sev>.6||cur[3]*sev>.6&&shown<10?'Curve in front/back profile':'';
+  fill.style.background=shown<10?'#1fa89a':shown<25?'#ffd24c':shown<45?'#ff9a3c':'#e91e8c';
+  ST.textContent=shown<10?(lvl||'Healthy alignment'):shown<25?'Mild curve':shown<45?'Moderate curve':'Severe curve';
+  R.render(sc,cam);
+}
+frame();
+
+/* intro: title letters, then panels fly in */
+const T=$('#title'),txt=T.firstChild.textContent;T.firstChild.remove();
+T.prepend(...[...txt].map(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c===' '?'\u00a0':c;return s;}));
+gsap.timeline()
+  .from('.ch',{yPercent:120,opacity:0,rotateX:-80,stagger:.05,duration:.8,ease:'power4.out'})
+  .from('#hud',{x:-60,opacity:0,duration:.8},'-=.4').from('#tools',{y:-40,opacity:0},'<')
+  .from('#dock',{yPercent:120,opacity:0,duration:.9,ease:'power3.out'},'-=.5');
+</script>
+<div id="mi2d"><svg id="s" viewBox="0 0 1920 1920" role="img" aria-label="Spine, spine length and height, and cumulative centroid displacement, shown step by step">
+<defs>
+ <linearGradient id="bone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8cb8c"/><stop offset=".5" stop-color="#e8964a"/><stop offset="1" stop-color="#bf6726"/></linearGradient>
+ <linearGradient id="boneC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cf92"/><stop offset="1" stop-color="#d98b3e"/></linearGradient>
+ <linearGradient id="disc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86d6e6"/><stop offset=".5" stop-color="#2f86ad"/><stop offset="1" stop-color="#1d5d86"/></linearGradient>
+ <linearGradient id="sac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2b560"/><stop offset="1" stop-color="#b8601f"/></linearGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#6b3a10" flood-opacity=".35"/></filter>
+ <marker id="aR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.5,5z" fill="#e23232"/></marker>
+ <marker id="aP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.5,5z" fill="#8e44a8"/></marker>
+ <marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.5,5z" fill="#1f87e5"/></marker>
+</defs>
+
+<text class="big fd" data-s="1" x="398" y="140" text-anchor="middle">A</text>
+<g id="labels"></g><g id="spineG"></g>
+<g id="cent" class="fd" data-s="3"><path id="centP" class="dr" pathLength="1" data-s="3" style="--t:2.4s" stroke="#16151c" stroke-width="5" stroke-dasharray="1" stroke-linecap="round"/></g>
+
+<g stroke="#16151c" stroke-width="4" stroke-linecap="round">
+ <path class="dr" pathLength="1" data-s="2" style="--d:.1s;--t:1.4s" d="M250 350H1060"/>
+ <path class="dr" pathLength="1" data-s="2" style="--d:.5s;--t:1.1s" d="M205 773H625"/>
+ <path class="dr" pathLength="1" data-s="2" style="--d:.7s;--t:1.1s" d="M205 825H645"/>
+ <path class="dr" pathLength="1" data-s="2" style="--d:.9s;--t:1.4s" d="M250 1028H1060"/>
+</g>
+<g font-family="Cormorant Garamond" fill="#16151c">
+ <text class="lab fd" data-s="2" style="--d:1.2s" x="540" y="337">T1</text>
+ <text class="lab fd" data-s="2" style="--d:1.3s" x="643" y="780">T12</text>
+ <text class="lab fd" data-s="2" style="--d:1.4s" x="659" y="830">L1</text>
+ <text class="lab fd" data-s="2" style="--d:1.5s" x="655" y="1018">L5</text>
+</g>
+
+<g class="fd" data-s="4"><path id="red" class="dr" pathLength="1" data-s="4" style="--t:2.2s" d="M815 1022 C860 900 840 780 770 660 C705 550 690 430 745 362" stroke="#e23232" stroke-width="7" stroke-linecap="round" marker-start="url(#aR)" marker-end="url(#aR)"/></g>
+<g class="fd" data-s="4" style="--d:.5s"><path id="blue" class="dr" pathLength="1" data-s="4" style="--d:.5s;--t:1.8s" d="M979 1015V365" stroke="#1f87e5" stroke-width="7" stroke-linecap="round" marker-start="url(#aB)" marker-end="url(#aB)"/></g>
+<g text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="40">
+ <text class="rise" data-s="3" x="613" y="1080" fill="#16151c">Centroid</text><text class="rise" data-s="3" style="--d:.1s" x="613" y="1124" fill="#16151c">Curve</text>
+ <text class="rise" data-s="4" x="803" y="1080" fill="#e23232">Spine</text><text class="rise" data-s="4" style="--d:.1s" x="803" y="1124" fill="#e23232">Length</text>
+ <text class="rise" data-s="4" style="--d:.3s" x="979" y="1080" fill="#1f87e5">Spine</text><text class="rise" data-s="4" style="--d:.4s" x="979" y="1124" fill="#1f87e5">Height</text>
+</g>
+
+<text class="big fd" data-s="5" x="1042" y="1222" text-anchor="middle">B</text>
+<text class="big fd" data-s="6" x="1436" y="1222" text-anchor="middle">C</text>
+<path class="dr" pathLength="1" data-s="5" style="--t:1.8s" d="M1017 1880V1248H1438V1880" stroke="#16151c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="fd" data-s="5"><path id="purple" class="dr" pathLength="1" data-s="5" style="--d:.6s;--t:2.6s" d="M1000 1262 C940 1330 935 1430 985 1530 C1040 1640 1085 1700 1068 1780 C1060 1830 1035 1860 1022 1872" stroke="#8e44a8" stroke-width="7" stroke-linecap="round" marker-start="url(#aP)" marker-end="url(#aP)"/></g>
+<g class="fd" data-s="6"><path id="green" class="dr" pathLength="1" data-s="6" style="--t:2.6s" d="M1385 1252 C1340 1320 1340 1400 1362 1470 C1385 1545 1425 1580 1445 1620 C1480 1690 1500 1740 1475 1810 C1468 1840 1455 1860 1448 1874" stroke="#33b000" stroke-width="5" stroke-linecap="round"/></g>
+<g id="gdots" fill="#33b000"></g>
+
+<g stroke="#16151c" stroke-width="3.5" fill="#16151c">
+ <g class="fd" data-s="5" style="--d:1.6s"><g class="pulseK" style="--mv:16px"><path d="M862 1380H950" fill="none"/><path d="M950 1380l-24 -12v24z" stroke="none"/></g></g>
+ <g class="fd" data-s="5" style="--d:1.7s"><g class="pulseK" style="--mv:-16px"><path d="M1108 1380H1022" fill="none"/><path d="M1022 1380l24 -12v24z" stroke="none"/></g></g>
+ <g class="fd" data-s="5" style="--d:2s"><g class="pulseK" style="--mv:16px"><path d="M918 1760H1008" fill="none"/><path d="M1010 1760l-24 -12v24z" stroke="none"/></g></g>
+ <g class="fd" data-s="5" style="--d:2.1s"><g class="pulseK" style="--mv:-16px"><path d="M1176 1763H1090" fill="none"/><path d="M1086 1763l24 -12v24z" stroke="none"/></g></g>
+</g>
+<g font-family="Cormorant Garamond" font-weight="700" fill="#16151c" font-size="62">
+ <text class="fd" data-s="5" style="--d:1.9s" x="815" y="1398">h<tspan font-size="36" dy="14">k</tspan></text>
+ <text class="fd" data-s="5" style="--d:2s" x="1130" y="1396">l<tspan font-size="36" dy="14">k</tspan></text>
+ <text class="fd" data-s="5" style="--d:2.3s" x="918" y="1740">h<tspan font-size="36" dy="14">L</tspan></text>
+ <text class="fd" data-s="5" style="--d:2.4s" x="930" y="1840">l<tspan font-size="36" dy="14">L</tspan></text>
+</g>
+<g text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="56">
+ <g fill="#33b000" class="rise" data-s="6" style="--d:.8s"><text x="1645" y="1330">Cumulative</text><text x="1645" y="1383">Centroid</text><text x="1645" y="1436">Displacement</text><text x="1645" y="1489">T1-12</text></g>
+ <g fill="#8e44a8" class="rise" data-s="5" style="--d:1.2s"><text x="1680" y="1680">Cumulative</text><text x="1680" y="1733">Centroid</text><text x="1680" y="1786">Displacement</text><text x="1680" y="1839">L1-5</text></g>
+</g>
+<g id="overlay"></g>
+</svg></div>
+<script>(function(){const host=document.getElementById("mi2d");
+const NS='http://www.w3.org/2000/svg',$=s=>host.querySelector(s),el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const svg=$('#s');
+/* --- spine centreline & vertebrae (posterior = left) --- */
+const pts=[[365,150],[383,255],[412,350],[395,430],[356,520],[330,600],[326,680],[340,775],[376,860],[416,930],[422,1030],[388,1108],[336,1248]];
+function cr(p,t){const n=p.length-1,i=Math.min(n-1,Math.floor(t*n)),u=t*n-i,P0=p[Math.max(0,i-1)],P1=p[i],P2=p[i+1],P3=p[Math.min(n,i+2)];return [0,1].map(k=>.5*((2*P1[k])+(-P0[k]+P2[k])*u+(2*P0[k]-5*P1[k]+4*P2[k]-P3[k])*u*u+(-P0[k]+3*P1[k]-3*P2[k]+P3[k])*u*u*u));}
+const dense=[];for(let i=0;i<=1200;i++)dense.push(cr(pts,i/1200));
+const atY=y=>{let j=0;for(;j<dense.length-1;j++)if(dense[j][1]>=y)break;const a=dense[Math.max(0,j-3)],c=dense[Math.min(dense.length-1,j+3)],b=dense[j];return {x:b[0],y:b[1],ang:Math.atan2(c[1]-a[1],c[0]-a[0])*180/Math.PI-90};};
+$('#centP').setAttribute('d','M'+dense.filter((_,i)=>i%12==0&&dense[i][1]>=349&&dense[i][1]<=1040).map(d=>d.map(v=>v.toFixed(1)).join(',')).join(' L'));
+const rows=[['C1',160,'c'],['C2',183,'c'],['C3',209,'c'],['C4',235,'c'],['C5',260,'c'],['C6',291,'c'],['C7',321,'c'],['Th1',349,'t'],['Th2',380,'t'],['Th3',417,'t'],['Th4',456,'t'],['Th5',493,'t'],['Th6',521,'t'],['Th7',556,'t'],['Th8',593,'t'],['Th9',631,'t'],['Th10',671,'t'],['Th11',719,'t'],['Th12',773,'t'],['L1',825,'l'],['L2',869,'l'],['L3',914,'l'],['L4',975,'l'],['L5',1029,'l']];
+const COL={c:'#b8902e',t:'#4a55c8',l:'#c0508e'},G=$('#spineG'),L=$('#labels');
+const bodyPath=(w,h)=>`M${-w/2+7},${-h/2} H${w/2-7} Q${w/2},${-h/2} ${w/2},${-h/2+7} V${h/2-7} Q${w/2},${h/2} ${w/2-7},${h/2} H${-w/2+7} Q${-w/2},${h/2} ${-w/2},${h/2-7} V${-h/2+7} Q${-w/2},${-h/2} ${-w/2+7},${-h/2}Z`;
+rows.forEach((r,i)=>{const [name,y,g]=r,p=atY(y),nxt=rows[i+1]?rows[i+1][1]-y:50,h=Math.max(12,nxt*.74),w=g==='c'?40+i*2.5:g==='t'?62+(i-7)*3.2:104+(i-19)*4,d=(i*.09).toFixed(2)+'s';
+ const gr=el('g',{transform:`translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.ang.toFixed(1)})`,class:'vert','data-i':i},G),v=el('g',{class:'vv','data-s':1,style:`--d:${d}`,filter:'url(#soft)'},gr);
+ const sl=g==='c'?26:g==='t'?38:30,st=g==='t'?16:8;
+ el('path',{d:`M${-w/2+4},${-h*.18} Q${-w/2-sl*.6},${-h*.1+st} ${-w/2-sl},${h*.1+st*1.8} Q${-w/2-sl*.45},${h*.05+st*.4} ${-w/2+4},${h*.28}Z`,fill:'url(#boneC)',stroke:'#a85f22','stroke-width':1.3,'stroke-linejoin':'round'},v);
+ if(g!=='c')el('ellipse',{cx:-w/2-2,cy:g==='t'?-h*.3:-h*.15,rx:w*.2,ry:h*.18,fill:'#e4934a',opacity:.85},v);
+ el('path',{class:'body',d:bodyPath(w,h),fill:'url(#bone)',stroke:'#a85f22','stroke-width':1.4},v);
+ el('path',{d:`M${-w/2+9},${-h/2+3} H${w/2-9}`,stroke:'#fff3d6','stroke-width':2.6,'stroke-linecap':'round',opacity:.6},v);
+ el('path',{d:`M${-w/2+8},${h/2-3} H${w/2-8}`,stroke:'#8a4a14','stroke-width':2.2,'stroke-linecap':'round',opacity:.35},v);
+ if(i<rows.length-1){const q=atY(y+nxt*.8),dg=el('g',{transform:`translate(${((p.x+atY(rows[i+1][1]).x)/2).toFixed(1)},${(y+nxt*.79).toFixed(1)}) rotate(${q.ang.toFixed(1)})`},G);
+  el('ellipse',{class:'vv','data-s':1,style:`--d:${(i*.09+.1).toFixed(2)}s`,rx:w*.44,ry:Math.max(3,h*.16),fill:'url(#disc)',opacity:.95},dg);}
+ const rg=el('g',{class:'row','data-i':i},L),ex=p.x-w/2-(g==='c'?36:g==='t'?56:46)+(g==='t'&&i>12?6:0);
+ el('path',{class:'dr','data-s':1,pathLength:1,style:`--d:${(i*.09+.2).toFixed(2)}s;--t:.9s`,d:`M205 ${y}H${ex.toFixed(0)}`,stroke:COL[g],'stroke-width':2,opacity:.75},rg);
+ const t=el('text',{x:200,y:y+9,'text-anchor':'end',class:'fd','data-s':1,style:`--d:${(i*.09+.1).toFixed(2)}s;fill:${COL[g]};font:700 ${g==='l'?34:28}px 'Cormorant Garamond',serif`},rg);t.textContent=name;});
+const sac=el('g',{class:'vert'},G),sv=el('g',{class:'vv','data-s':1,style:'--d:2.5s',filter:'url(#soft)'},sac);
+el('path',{d:'M372 1058 C412 1062 425 1098 402 1128 C385 1160 352 1195 340 1243 C320 1215 290 1170 285 1122 C300 1086 340 1056 372 1058Z',fill:'url(#sac)',stroke:'#a95a1c','stroke-width':2},sv);
+el('ellipse',{cx:372,cy:1098,rx:36,ry:24,fill:'#fff3d6',opacity:.55},sv);
+[[318,1150],[330,1182],[340,1212]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:5,fill:'#8b4513',opacity:.5},sv));
+el('path',{d:'M338 1236 Q334 1262 340 1285 Q346 1262 342 1236Z',fill:'#d98b3e',stroke:'#a95a1c','stroke-width':1.4},sv);
+[['S',1145,'#2bbfbf',320],['C',1231,'#d9644a',330]].forEach(([n,y,c,ex],k)=>{const rg=el('g',{class:'row'},L);
+ el('path',{class:'dr','data-s':1,pathLength:1,style:`--d:${2.6+k*.2}s;--t:.9s`,d:`M205 ${y}H${ex}`,stroke:c,'stroke-width':2,opacity:.75},rg);
+ const t=el('text',{x:196,y:y+9,'text-anchor':'end',class:'fd','data-s':1,style:`--d:${2.6+k*.2}s;fill:${c};font:700 35px 'Cormorant Garamond',serif`},rg);t.textContent=n;});
+host.querySelectorAll('.vert[data-i]').forEach(g=>{const row=host.querySelector('.row[data-i="'+g.dataset.i+'"]');g.addEventListener('mouseenter',()=>row.classList.add('hl'));g.addEventListener('mouseleave',()=>row.classList.remove('hl'));});
+/* dotted green curve */
+const gp=$('#green'),gd=$('#gdots'),glen=gp.getTotalLength(),DOTS=46;
+for(let k=0;k<=DOTS;k++){const pt=gp.getPointAtLength(glen*k/DOTS);el('circle',{cx:pt.x,cy:pt.y,r:7,opacity:0,class:'gdot','data-k':k},gd);}
+/* --- tracer beads & displacement gauges --- */
+const ov=$('#overlay');
+function mkTrack(path,color,opt){const o={path,len:path.getTotalLength(),color,...opt};
+ o.bead=el('circle',{r:16,fill:color,stroke:'#fff','stroke-width':4,filter:'url(#glow)',opacity:0},ov);
+ if(o.ref!=null){o.g=el('g',{opacity:0},ov);o.line=el('line',{stroke:color,'stroke-width':4,'stroke-linecap':'round','stroke-dasharray':'2 9'},o.g);
+  o.t1=el('path',{d:'M0 0l-20 -10v20z',fill:color},o.g);o.t2=el('path',{d:'M0 0l-20 -10v20z',fill:color},o.g);}
+ return o;}
+const T={cent:mkTrack($('#centP'),'#ffb300',{dur:3600}),red:mkTrack($('#red'),'#e23232',{dur:3000}),blue:mkTrack($('#blue'),'#1f87e5',{dur:2600}),
+ purple:mkTrack($('#purple'),'#8e44a8',{dur:4200,ref:1017}),green:mkTrack(gp,'#33b000',{dur:4200,ref:1438})};
+let raf=0,runId=0,live=[];
+function startTracks(names){stopTracks();live=names.map(n=>T[n]);const my=++runId,t0=performance.now();
+ live.forEach(o=>{o.bead.setAttribute('opacity',1);if(o.g)o.g.setAttribute('opacity',1);});
+ (function tick(now){if(my!==runId)return;
+  live.forEach(o=>{const p=(((now-t0)/o.dur)%2),q=p<1?p:2-p,e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,pt=o.path.getPointAtLength(o.len*e);
+   o.bead.setAttribute('cx',pt.x);o.bead.setAttribute('cy',pt.y);
+   if(o.g){o.line.setAttribute('x1',o.ref);o.line.setAttribute('y1',pt.y);o.line.setAttribute('x2',pt.x);o.line.setAttribute('y2',pt.y);
+    const dir=pt.x>=o.ref?1:-1;o.t1.setAttribute('transform',`translate(${o.ref},${pt.y}) scale(${-dir},1)`);o.t2.setAttribute('transform',`translate(${pt.x},${pt.y}) scale(${dir},1)`);}});
+  raf=requestAnimationFrame(tick);})(t0);}
+function stopTracks(){runId++;cancelAnimationFrame(raf);Object.values(T).forEach(o=>{o.bead.setAttribute('opacity',0);if(o.g)o.g.setAttribute('opacity',0);});}
+
+function apply(n){svg.querySelectorAll('[data-s]').forEach(e=>e.classList.toggle('on',n>=+e.dataset.s));
+ svg.querySelectorAll('.gdot').forEach(c=>{const on=n>=6;c.style.transition='opacity .35s';c.style.transitionDelay=on?(.4+c.dataset.k*.045)+'s':'0s';c.setAttribute('opacity',on?1:0);});}
+const RUN={ms1:[],ms2:['cent'],ms3:['red','blue'],ms4:['purple'],ms5:['green'],ms6:['cent','red','blue','purple','green']},AP={ms1:2,ms2:3,ms3:4,ms4:5,ms5:6,ms6:6};
+let cur=null,tm=0;
+window.__miStep=m=>{if(m===cur)return;cur=m;clearTimeout(tm);stopTracks();if(!m||!AP[m]){apply(0);return;}
+ apply(AP[m]);const r=RUN[m];if(r.length)tm=setTimeout(()=>{if(cur===m)startTracks(r);},m==='ms6'?500:2400);};
+})();</script>
+<div id="cb2d" class="cbh"></div>
+<script>(function(){function buildCB(host){
+ const NS='http://www.w3.org/2000/svg',el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+ const svg=el('svg',{viewBox:'480 270 1400 1640',role:'img','aria-label':'Male and female average vertebral centroid curves against the line of gravity'},host);
+ const defs=el('defs',{},svg);const f=el('filter',{id:'cbglow',x:'-80%',y:'-80%',width:'260%',height:'260%'},defs);el('feGaussianBlur',{stdDeviation:6,result:'b'},f);const mg=el('feMerge',{},f);el('feMergeNode',{in:'b'},mg);el('feMergeNode',{in:'SourceGraphic'},mg);
+ const MAG='#b5306a',BLU='#1f6fb8',INK='#141218',X0=1087,SC=9.03,mm=px=>(px-X0)/SC;
+ const LV=[['T1',316],['T2',402],['T3',490],['T4',572],['T5',654],['T6',742],['T7',822],['T8',902],['T9',988],['T10',1072],['T11',1162],['T12',1248],['L1',1328],['L2',1415],['L3',1505],['L4',1588],['L5',1672]];
+ const MP=[[1082,316],[1036,402],[1000,490],[968,572],[935,654],[905,742],[880,822],[865,902],[858,988],[857,1072],[885,1162],[920,1248],[950,1328],[966,1415],[955,1505],[920,1588],[862,1672]];
+ const BP=[[1170,316],[1120,402],[1086,490],[1040,572],[1000,654],[965,742],[945,822],[933,902],[930,988],[938,1072],[960,1162],[995,1248],[1040,1328],[1076,1415],[1088,1505],[1082,1588],[1020,1672]];
+ const cr=(p)=>{let d='M'+p[0].join(',');for(let i=0;i<p.length-1;i++){const P0=p[Math.max(0,i-1)],P1=p[i],P2=p[i+1],P3=p[Math.min(p.length-1,i+2)];d+=` C${(P1[0]+(P2[0]-P0[0])/6).toFixed(1)},${(P1[1]+(P2[1]-P0[1])/6).toFixed(1)} ${(P2[0]-(P3[0]-P1[0])/6).toFixed(1)},${(P2[1]-(P3[1]-P1[1])/6).toFixed(1)} ${P2[0]},${P2[1]}`;}return d;};
+ const S=(s,e)=>{e.setAttribute('data-s',s);return e;};
+ /* step 1: frame, axes, gravity line */
+ S(1,el('path',{class:'dr',pathLength:1,style:'--t:1.6s',d:'M728 311H1272V1673H728Z',stroke:INK,'stroke-width':6,'stroke-linejoin':'round'},svg));
+ S(1,el('path',{class:'dr',pathLength:1,style:'--d:.4s;--t:2.2s',d:'M1087 311V1673',stroke:INK,'stroke-width':6},svg));
+ [[-40,'-40'],[-30,'-30'],[-20,'-20'],[-10,'-10'],[0,'0'],[10,'10'],[20,'20']].forEach(([v,t],i)=>{const x=X0+v*SC;
+  S(1,el('path',{class:'fd',style:`--d:${.8+i*.1}s`,d:`M${x} 1673v-26`,stroke:INK,'stroke-width':5},svg));
+  const e=S(1,el('text',{class:'fd cbt',style:`--d:${.9+i*.1}s;fill:${BLU}`,x:x+(v===0?2:0),y:1715,'text-anchor':'middle','font-size':27,'font-weight':700},svg));e.textContent=t;});
+ LV.forEach(([n,y],i)=>{S(1,el('path',{class:'fd',style:`--d:${.5+i*.07}s`,d:`M722 ${y}h22`,stroke:INK,'stroke-width':4},svg));
+  const e=S(1,el('text',{class:'fd cbt',style:`--d:${.4+i*.07}s;fill:${MAG}`,x:690,y:y+13,'text-anchor':'end','font-size':37,'font-weight':700},svg));e.textContent=n;});
+ let e=S(1,el('text',{class:'fd cbt',style:`--d:1.6s;fill:${MAG}`,transform:'translate(560 1115) rotate(-90)','text-anchor':'middle','font-size':37,'font-weight':700},svg));e.textContent='Line of Gravity';
+ e=S(1,el('text',{class:'fd cbt',style:'--d:1.8s;fill:'+INK,transform:'translate(1048 990) rotate(-90)','text-anchor':'middle','font-size':43,'font-weight':700},svg));e.textContent='Vertebral Level';
+ S(1,el('path',{class:'dr',pathLength:1,style:'--d:1.4s;--t:1.2s',d:'M726 1740V1796H1266V1740M1088 1740V1796',stroke:INK,'stroke-width':5,'stroke-linejoin':'round'},svg));
+ e=S(1,el('text',{class:'fd cbt',style:'--d:1.9s;fill:'+INK,x:906,y:1780,'text-anchor':'middle','font-size':37,'font-weight':600},svg));e.textContent='Posterior';
+ e=S(1,el('text',{class:'fd cbt',style:'--d:2s;fill:'+INK,x:1176,y:1782,'text-anchor':'middle','font-size':34,'font-weight':600},svg));e.textContent='Anterior';
+ e=S(1,el('text',{class:'fd cbt',style:`--d:2.1s;fill:${BLU}`,x:988,y:1866,'text-anchor':'middle','font-size':45,'font-weight':700},svg));e.textContent='Sagittal Depth (MM)';
+ /* curves + error bars */
+ function curve(step,pts,col,id,hw){const g=S(step,el('g',{class:'fd'},svg));
+  pts.forEach(([x,y],i)=>{if(i===0)return;const w=hw[i]||26,gp=i>=2&&i<16?28:18;[[x-w-gp/2+8,x-gp/2+8],[x+gp/2-8,x+w+gp/2-8]];
+   const a=x-w*.62,b=x+w*.62;S(step,el('path',{class:'fd',style:`--d:${.4+i*.14}s`,d:`M${(a-w*.45).toFixed(0)} ${y}H${(a+w*.45).toFixed(0)}M${(b-w*.45).toFixed(0)} ${y}H${(b+w*.45).toFixed(0)}`,stroke:INK,'stroke-width':5,'stroke-linecap':'butt'},svg));});
+  const p=el('path',{id,class:'dr',pathLength:1,style:'--t:3.2s',d:cr(pts),stroke:col,'stroke-width':8,'stroke-linecap':'round','stroke-linejoin':'round'},g);S(step,p);return p;}
+ S(2,el('path',{class:'fd',style:'--d:.2s',d:'M1066 301v20M1124 301v20M1181 301v20M1232 301v20',stroke:INK,'stroke-width':5},svg));
+ const hwM=[0,34,28,28,30,27,33,34,32,35,36,35,36,36,36,40,0],hwB=[0,20,22,22,22,22,26,26,22,26,26,28,30,32,28,26,0];
+ const pm=curve(2,MP,MAG,'cbm',hwM),pb=curve(3,BP,BLU,'cbb',hwB);
+ /* readout */
+ const ro=S(2,el('g',{class:'fd',style:'--d:1.2s'},svg));
+ e=el('text',{x:1330,y:600,class:'cbt',fill:INK,'font-size':36,'font-weight':600,'font-style':'italic'},ro);e.textContent='Deviation from gravity line';
+ el('path',{d:'M1330 618h470',stroke:INK,'stroke-width':3,opacity:.5},ro);
+ const rl=el('text',{x:1330,y:690,class:'cbt',fill:INK,'font-size':62,'font-weight':700,'letter-spacing':2},ro),rm=el('text',{x:1330,y:770,class:'cbt',fill:MAG,'font-size':44,'font-weight':700},ro),rb=el('text',{x:1330,y:840,class:'cbt',fill:BLU,'font-size':44,'font-weight':700},ro);
+ rl.textContent='T1';rm.textContent='–';rb.textContent='–';
+ e=el('text',{x:1330,y:905,class:'cbt',fill:INK,'font-size':26,opacity:.7},ro);e.textContent='negative = posterior to the line of gravity';
+ /* tracers */
+ const TR={m:{p:pm,c:MAG,t:5600,out:rm},b:{p:pb,c:BLU,t:5600,out:rb}};
+ Object.values(TR).forEach(o=>{o.len=o.p.getTotalLength();o.bead=el('circle',{r:17,fill:o.c,stroke:'#fff','stroke-width':4,filter:'url(#cbglow)',opacity:0},svg);
+  o.g=el('g',{opacity:0},svg);o.ln=el('line',{stroke:o.c,'stroke-width':4,'stroke-dasharray':'2 9','stroke-linecap':'round'},o.g);o.t1=el('path',{d:'M0 0l-20 -10v20z',fill:o.c},o.g);o.t2=el('path',{d:'M0 0l-20 -10v20z',fill:o.c},o.g);});
+ let raf=0,run=0,live=[];
+ const lvAt=y=>{let b=0;LV.forEach((l,i)=>{if(Math.abs(l[1]-y)<Math.abs(LV[b][1]-y))b=i;});return LV[b][0];};
+ function start(names){stop();live=names.map(n=>TR[n]);const my=++run,t0=performance.now();live.forEach(o=>{o.bead.setAttribute('opacity',1);o.g.setAttribute('opacity',1);});
+  (function tick(now){if(my!==run)return;let lv='';
+   live.forEach(o=>{const p=((now-t0)/o.t)%2,q=p<1?p:2-p,k=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,pt=o.p.getPointAtLength(o.len*k),d=pt.x>=X0?1:-1;
+    o.bead.setAttribute('cx',pt.x);o.bead.setAttribute('cy',pt.y);o.ln.setAttribute('x1',X0);o.ln.setAttribute('y1',pt.y);o.ln.setAttribute('x2',pt.x);o.ln.setAttribute('y2',pt.y);
+    o.t1.setAttribute('transform',`translate(${X0},${pt.y}) scale(${-d},1)`);o.t2.setAttribute('transform',`translate(${pt.x},${pt.y}) scale(${d},1)`);
+    const v=mm(pt.x);o.out.textContent=(o===TR.m?'Magenta  ':'Blue  ')+(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' mm';lv=lvAt(pt.y);});
+   rl.textContent=lv;if(!live.includes(TR.m))rm.textContent='';if(!live.includes(TR.b))rb.textContent='';raf=requestAnimationFrame(tick);})(t0);}
+ function stop(){run++;cancelAnimationFrame(raf);Object.values(TR).forEach(o=>{o.bead.setAttribute('opacity',0);o.g.setAttribute('opacity',0);});rl.textContent='–';rm.textContent='';rb.textContent='';}
+ function apply(n){svg.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',n>=+x.dataset.s));}
+ return {apply,start,stop};}
+
+const B=buildCB(document.getElementById('cb2d'));const AP={cs1:1,cs2:2,cs3:3,cs4:3},RUN={cs1:null,cs2:['m'],cs3:['b'],cs4:['m','b']};let cur=null,tm=0;
+window.__cbStep=m=>{if(m===cur)return;cur=m;clearTimeout(tm);B.stop();if(!m||!AP[m]){B.apply(0);return;}B.apply(AP[m]);const r=RUN[m];if(r)tm=setTimeout(()=>{if(cur===m)B.start(r);},m==='cs4'?800:3800);};
+})();</script>
+<div id="sp2d" class="sph"></div>
+<script>(function(){function buildSP(host){
+ const NS='http://www.w3.org/2000/svg',el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+ const svg=el('svg',{viewBox:'60 0 1760 1920',role:'img','aria-label':'Vertebral column, vertebral centroid curve and skin profile relative to the line of gravity'},host);
+ const df=el('defs',{},svg),f=el('filter',{id:'spglow',x:'-80%',y:'-80%',width:'260%',height:'260%'},df);el('feGaussianBlur',{stdDeviation:6,result:'b'},f);const mg=el('feMerge',{},f);el('feMergeNode',{in:'b'},mg);el('feMergeNode',{in:'SourceGraphic'},mg);
+ const INK='#111',CY='#14b8e0',YE='#e8d800',GR='#78d400',OR='#f08a00',PU='#c070f0';
+ const S=(s,e)=>{e.setAttribute('data-s',s);return e;};
+ /* skin profile */
+ S(1,el('path',{class:'dr',pathLength:1,style:'--t:2.6s',d:'M1195 30 C1235 160 1250 260 1215 380 C1170 520 1150 640 1165 760 C1180 880 1215 980 1228 1100 C1236 1180 1236 1250 1205 1320 C1170 1420 1110 1520 1090 1570 C1050 1680 1075 1790 1218 1900',stroke:INK,'stroke-width':6,'stroke-linecap':'round'},svg));
+ S(1,el('path',{class:'dr',pathLength:1,style:'--d:.5s;--t:2.6s',d:'M1586 288 V355 C1590 400 1640 420 1670 500 C1715 600 1740 760 1715 880 C1700 950 1720 1000 1727 1060 C1735 1160 1700 1240 1690 1290 L1608 1750',stroke:INK,'stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},svg));
+ /* skin profile label */
+ const arrow=(step,y,x1,x2,d,t)=>{S(step,el('path',{class:'dr',pathLength:1,style:`--d:${d};--t:1s`,d:`M${x1} ${y}H${x2-4}`,stroke:INK,'stroke-width':4},svg));S(step,el('path',{class:'fd',style:`--d:${parseFloat(d)+.8}s`,d:`M${x2} ${y}l-34 -14v28z`,fill:INK},svg));};
+ const label=(step,lines,x,y,lh,fs,d)=>{const e=S(step,el('text',{class:'fd cpt',style:`--d:${d}`,x,y,'text-anchor':'end','font-size':fs,'font-weight':800,fill:INK},svg));lines.forEach((l,i)=>{const t=el('tspan',{x,dy:i?lh:0},e);t.textContent=l;});};
+ label(1,['Skin Profile'],660,1195,0,74,'1.6s');arrow(1,1175,690,1228,'1.6s');
+ /* centroid points */
+ const C=[[1365,342],[1343,402],[1328,453],[1316,508],[1307,565],[1303,615],[1301,676],[1302,737],[1309,802],[1317,865],[1334,934],[1352,996],[1377,1065],[1404,1143],[1413,1225],[1410,1301],[1397,1374]];
+ const CV=[[1290,70],[1300,112],[1310,152],[1318,192],[1326,232],[1334,270],[1344,305]];  /* C1-C7 */
+ const body=(x,y,ang,w,h,col,L,k,step,d)=>{const og=el('g',{transform:`translate(${x},${y}) rotate(${ang})`},svg),g=S(step,el('g',{class:'vv',style:`--d:${d}s`},og));
+  el('path',{d:`M${-w/2+10},${-h/2} H${w/2-10} Q${w/2},${-h/2} ${w/2},${-h/2+10} V${h/2-10} Q${w/2},${h/2} ${w/2-10},${h/2} H${-w/2+10} Q${-w/2},${h/2} ${-w/2},${h/2-10} V${-h/2+10} Q${-w/2},${-h/2} ${-w/2+10},${-h/2}Z`,fill:col,'fill-opacity':.14,stroke:col,'stroke-width':5,'stroke-linejoin':'round'},g);
+  el('path',{d:`M${-w/2} ${-h*.15} L${-w/2-L} ${h*.35*k} L${-w/2-L+16} ${h*.6*k+8} L${-w/2} ${h*.2}`,fill:col,'fill-opacity':.1,stroke:col,'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+  el('path',{d:`M${-w/2-6} ${-h*.5} q-26 -4 -40 14 M${-w/2-6} ${h*.5} q-24 2 -34 14`,fill:'none',stroke:col,'stroke-width':4,'stroke-linecap':'round'},g);
+  el('path',{d:`M${w/2+2} ${h/2+4}h-${w}`,stroke:col,'stroke-width':3,opacity:.0},g);};
+ CV.forEach((p,i)=>body(p[0],p[1],8,46+i*3,32,YE,38,.8,2,.05+i*.12));
+ C.forEach((p,i)=>{const th=i<12,w=th?64+i*3:98+(i-12)*5,h=th?46:58,L=th?86-i*1.5:54,ang=-Math.atan2(C[Math.min(16,i+1)][0]-C[Math.max(0,i-1)][0],C[Math.min(16,i+1)][1]-C[Math.max(0,i-1)][1])*57.3*.9;
+  body(p[0]+(th?14:26),p[1]+4,i<16?ang:0,w,h,th?CY:GR,L,th?1.5:.6,2,.9+i*.12);});
+ /* sacrum + coccyx */
+ S(2,el('path',{class:'fd',style:'--d:3s',d:'M1300 1375 C1340 1368 1400 1385 1410 1440 C1408 1500 1385 1520 1335 1545 C1305 1575 1288 1595 1285 1625 L1240 1612 C1235 1570 1252 1540 1245 1500 C1240 1470 1262 1440 1262 1420 Z',fill:OR,'fill-opacity':.12,stroke:OR,'stroke-width':6,'stroke-linejoin':'round'},svg));
+ S(2,el('path',{class:'fd',style:'--d:3.1s',d:'M1292 1495 q20 -40 55 -40 M1325 1380 q-10 40 10 70',fill:'none',stroke:OR,'stroke-width':4},svg));
+ S(2,el('path',{class:'fd',style:'--d:3.3s',d:'M1260 1625 L1275 1650 L1272 1685 L1300 1715 L1312 1720',fill:'none',stroke:PU,'stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},svg));
+ /* level arrows */
+ label(3,['T1'],650,372,0,86,'.2s');arrow(3,343,690,1350,'.2s');
+ label(3,['L5'],660,1412,0,86,'.8s');arrow(3,1383,690,1288,'.8s');
+ /* centroid curve */
+ const cd='M'+C.map(p=>p.join(',')).join(' L');
+ const cp=S(4,el('path',{id:'spc',class:'dr',pathLength:1,style:'--t:3s',d:cd.replace(/ L/g,' L'),stroke:INK,'stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'},svg));
+ {let d='M'+C[0].join(',');for(let i=0;i<C.length-1;i++){const P0=C[Math.max(0,i-1)],P1=C[i],P2=C[i+1],P3=C[Math.min(16,i+2)];d+=` C${(P1[0]+(P2[0]-P0[0])/6).toFixed(1)},${(P1[1]+(P2[1]-P0[1])/6).toFixed(1)} ${(P2[0]-(P3[0]-P1[0])/6).toFixed(1)},${(P2[1]-(P3[1]-P1[1])/6).toFixed(1)} ${P2[0]},${P2[1]}`;}cp.setAttribute('d',d);}
+ C.forEach((p,i)=>S(4,el('circle',{class:'fd',style:`--d:${.15+i*.17}s`,cx:p[0],cy:p[1],r:10,fill:INK},svg)));
+ label(4,['Vertebral','Centroid','Curve'],660,690,88,80,'.3s');arrow(4,738,690,1290,'.4s');
+ /* line of gravity */
+ S(5,el('path',{class:'dr',pathLength:1,style:'--t:2.2s',d:'M1365 300 V1860',stroke:'#e23232','stroke-width':5,'stroke-dasharray':'1','stroke-linecap':'round'},svg));
+ const gl=svg.lastChild;gl.setAttribute('class','dr');
+ const lg=S(5,el('text',{class:'fd cpt',style:'--d:1.8s',x:1385,y:1840,'font-size':42,'font-weight':800,fill:'#e23232'},svg));lg.textContent='Line of gravity';
+ /* tracer + gauge */
+ const cpEl=cp,len=cpEl.getTotalLength(),bead=el('circle',{r:17,fill:'#ffb300',stroke:'#fff','stroke-width':4,filter:'url(#spglow)',opacity:0},svg),
+  gg=el('g',{opacity:0},svg),ln=el('line',{stroke:'#e23232','stroke-width':5,'stroke-linecap':'round'},gg),t1=el('path',{d:'M0 0l-22 -11v22z',fill:'#e23232'},gg),t2=el('path',{d:'M0 0l-22 -11v22z',fill:'#e23232'},gg);
+ const ro=el('text',{class:'cpt',x:1385,y:1790,'font-size':36,'font-weight':700,fill:INK,opacity:0},svg);
+ let raf=0,run=0;
+ function start(gauge){stop();const my=++run,t0=performance.now();bead.setAttribute('opacity',1);if(gauge){gg.setAttribute('opacity',1);ro.setAttribute('opacity',1);}
+  (function tick(now){if(my!==run)return;const p=((now-t0)/6500)%2,q=p<1?p:2-p,k=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,pt=cpEl.getPointAtLength(len*k);bead.setAttribute('cx',pt.x);bead.setAttribute('cy',pt.y);
+   if(gauge){const d=pt.x>=1365?1:-1;ln.setAttribute('x1',1365);ln.setAttribute('y1',pt.y);ln.setAttribute('x2',pt.x);ln.setAttribute('y2',pt.y);t1.setAttribute('transform',`translate(1365,${pt.y}) scale(${-d},1)`);t2.setAttribute('transform',`translate(${pt.x},${pt.y}) scale(${d},1)`);
+    const dv=pt.x-1365;ro.textContent=Math.abs(dv)<4?'on the line':(dv<0?'posterior \u00b7 ':'anterior \u00b7 ')+Math.round(Math.abs(dv)/4)+' units';}
+   raf=requestAnimationFrame(tick);})(t0);}
+ function stop(){run++;cancelAnimationFrame(raf);bead.setAttribute('opacity',0);gg.setAttribute('opacity',0);ro.setAttribute('opacity',0);}
+ function apply(n){svg.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',n>=+x.dataset.s));}
+ return {apply,start,stop};}
+
+const B=buildSP(document.getElementById('sp2d'));const AP={sp1:1,sp2:2,sp3:3,sp4:4,sp5:5};let cur=null,tm=0;
+window.__spStep=m=>{if(m===cur)return;cur=m;clearTimeout(tm);B.stop();if(!m||!AP[m]){B.apply(0);return;}B.apply(AP[m]);if(m==='sp4'||m==='sp5')tm=setTimeout(()=>{if(cur===m)B.start(m==='sp5');},m==='sp4'?4200:2600);};
+})();</script>
+</body>
+</html>
